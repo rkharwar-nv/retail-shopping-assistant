@@ -31,12 +31,12 @@ const garmentRequest = async (garment: Garment): Promise<GarmentRequest> => ({
   refImage: await loadGarmentImage(garment.imageUrl),
 });
 
-export const useTryOnSession = (rack: Garment[]): TryOnSession => {
+export const useTryOnSession = (rack: Garment[], cycleFromStart = false): TryOnSession => {
   const [status, setStatus] = useState<TryOnStatus | "idle">("idle");
   const [notice, setNotice] = useState("");
   const [garmentIndex, setGarmentIndex] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
-  const [autoCycle, setAutoCycle] = useState(false);
+  const [autoCycle, setAutoCycle] = useState(cycleFromStart);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

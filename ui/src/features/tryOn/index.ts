@@ -2,4 +2,4 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /** Optional live virtual try-on. Setup: virtual_try_on/README.md. */
-export { default as TryOnLauncher } from "./TryOnLauncher";
+export { TryOnAllButton, TryOnCardButton } from "./TryOnButtons";

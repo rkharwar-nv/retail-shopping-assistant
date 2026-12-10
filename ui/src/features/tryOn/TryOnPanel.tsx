@@ -7,6 +7,7 @@
  */
 
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Garment } from "./garments";
 import { useTryOnSession } from "./useTryOnSession";
 import { TRY_ON } from "./config";
@@ -14,6 +15,8 @@ import { TRY_ON } from "./config";
 interface TryOnPanelProps {
   rack: Garment[];
   onClose: () => void;
+  /** Start with auto-cycle on, for "Try on all". */
+  cycle?: boolean;
 }
 
 const STATUS_TEXT: Record<string, string> = {
@@ -26,8 +29,8 @@ const STATUS_TEXT: Record<string, string> = {
   closed: "Stopped.",
 };
 
-const TryOnPanel: React.FC<TryOnPanelProps> = ({ rack, onClose }) => {
-  const session = useTryOnSession(rack);
+const TryOnPanel: React.FC<TryOnPanelProps> = ({ rack, onClose, cycle = false }) => {
+  const session = useTryOnSession(rack, cycle && rack.length > 1);
   const { status, stop } = session;
   const live = status !== "idle" && status !== "closed";
   const garment = rack[session.garmentIndex];
@@ -40,7 +43,7 @@ const TryOnPanel: React.FC<TryOnPanelProps> = ({ rack, onClose }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div className="try-on" role="dialog" aria-modal="true" aria-label="Live try-on">
       <div className="try-on__card">
         <header className="try-on__header">
@@ -114,7 +117,8 @@ const TryOnPanel: React.FC<TryOnPanelProps> = ({ rack, onClose }) => {
           )}
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
