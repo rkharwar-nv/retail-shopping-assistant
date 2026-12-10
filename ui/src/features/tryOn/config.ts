@@ -19,8 +19,12 @@ export const TRY_ON = {
   /** Results acknowledged every this many frames, as WearAct's own client does. */
   ackEvery: 4,
   autoCycleSeconds: 10,
-  /** Catalog categories WearAct can dress (tops, coats, pants, skirts, dresses). */
-  categories: ["apparel"],
+  /**
+   * Product categories WearAct can dress (tops, coats, pants, skirts, dresses).
+   * Search results carry the catalog subcategory ("dresses"); "apparel" is the
+   * top-level name.
+   */
+  categories: ["apparel", "blouses", "camisoles", "dresses", "jumpsuits", "skirts", "sweaters"],
 } as const;
 
 export const tryOnHealthUrl = (): string => `${TRY_ON.basePath}/health`;

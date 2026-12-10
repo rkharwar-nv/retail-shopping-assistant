@@ -8,15 +8,18 @@ import { garmentRack, isTryOnGarment, promptFor } from "./garments";
 const product = (productName: string, category: string, productUrl = `/images/${productName}.jpg`) =>
   ({ productId: productName, productName, productUrl, category }) as ProductSummary;
 
-const dress = product("Black Satin Lace-Up Dress", "apparel");
-const skirt = product("Linen Skirt", "Apparel");
-const boots = product("Suede Boots", "footwear");
+const dress = product("Black Satin Lace-Up Dress", "dresses");
+const skirt = product("Linen Skirt", "Skirts");
+const boots = product("Suede Boots", "boots");
 
-test("Only apparel with a photo can be tried on", () => {
+test("Only clothing with a photo can be tried on", () => {
   expect(isTryOnGarment(dress)).toBe(true);
   expect(isTryOnGarment(skirt)).toBe(true);
+  expect(isTryOnGarment(product("Navy Blouse", "blouses"))).toBe(true);
+  expect(isTryOnGarment(product("Any Top", "apparel"))).toBe(true);
   expect(isTryOnGarment(boots)).toBe(false);
-  expect(isTryOnGarment(product("No Photo Top", "apparel", ""))).toBe(false);
+  expect(isTryOnGarment(product("Red Sunglasses", "sunglasses"))).toBe(false);
+  expect(isTryOnGarment(product("No Photo Top", "blouses", ""))).toBe(false);
   expect(isTryOnGarment(null)).toBe(false);
 });
 

@@ -12,9 +12,9 @@ const dress = {
   productId: "dress-1",
   productName: "Black Satin Lace-Up Dress",
   productUrl: "/images/Black_Satin_Lace-Up_Dress.jpg",
-  category: "apparel",
+  category: "dresses",
 };
-const boots = { ...dress, productId: "boots-1", productName: "Suede Boots", category: "footwear" };
+const boots = { ...dress, productId: "boots-1", productName: "Suede Boots", category: "boots" };
 
 const health = (body, ok = true) =>
   vi.fn(() => Promise.resolve({ ok, json: () => Promise.resolve(body) }));
