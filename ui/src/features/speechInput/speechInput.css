@@ -1,0 +1,27 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+.mic-button--listening {
+  animation: mic-button-pulse 1.2s ease-in-out infinite;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+@keyframes mic-button-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(118, 185, 0, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(118, 185, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-button--listening {
+    animation: none;
+  }
+}

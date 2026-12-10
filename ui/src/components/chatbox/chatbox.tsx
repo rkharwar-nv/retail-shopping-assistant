@@ -53,6 +53,7 @@ import {
   turnFingerprint,
 } from "../../utils";
 import logo from "../../assets/nvidia-logo.png";
+import { MicButton } from "../../features/speechInput";
 
 /**
  * Main chatbox component for the shopping assistant
@@ -1069,6 +1070,13 @@ const Chatbox: React.FC<ChatboxProps> = ({
             >
               <SendIcon fontSize="small" />
             </button>
+
+            <MicButton
+              className="chatbox__icon-button"
+              disabled={isLoading}
+              onText={setNewMessage}
+              onSend={(text) => void handleSendMessage(text)}
+            />
 
             <label className="chatbox__icon-button" aria-label="Attach media">
               <AttachFileIcon fontSize="small" />

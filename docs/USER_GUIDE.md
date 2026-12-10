@@ -54,6 +54,28 @@ several, you get a clarifying question rather than a guess — the assistant
 does not pick one and hope. It does not search across conversations, and it
 does not infer preferences or sentiment from what you said earlier.
 
+## Speaking instead of typing
+
+Click the microphone icon beside the send button and say your request. The
+words appear in the message box as you speak, and the message is sent when you
+pause. Click the icon again to stop early; what you said so far is sent. An
+attached photo or video goes with the spoken message, as it would with a typed
+one.
+
+This uses the browser's own speech recognition, so nothing changes on the
+server, and the icon is hidden in browsers that lack it:
+
+- Chrome and Edge support it, and so does Safari. Firefox does not.
+- The page must be opened over HTTPS or from `localhost`, and the browser asks
+  for microphone permission the first time.
+- Chrome and Edge send the audio to their vendor's speech service to
+  transcribe it. Don't offer it where that is not acceptable.
+
+Settings are in `ui/src/features/speechInput/config.ts`. Set `enabled: false`
+to hide the icon, `autoSend: false` to leave the words in the box for editing
+instead of sending them, and `lang` to a language tag such as `en-GB` to
+override the browser's language.
+
 ## Image search
 
 Click the paperclip icon and choose a file. JPEG and PNG, up to 10MB.
@@ -79,6 +101,11 @@ assistant will not invent a product that the catalog does not hold, and a
 no-match answer applies only to what it actually searched for.
 
 **An image will not upload.** Check it is JPEG or PNG and under 10MB.
+
+**There is no microphone icon.** The browser has no speech recognition (Firefox,
+for example), or the page is not on HTTPS or `localhost`. If the icon is there
+but reports that the microphone is blocked, allow it in the browser's site
+settings and reload.
 
 **Replies are slow.** A turn makes several model calls, and complex requests
 make more. If it is consistently slow, that is a deployment concern —
