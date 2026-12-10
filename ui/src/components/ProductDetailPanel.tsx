@@ -8,6 +8,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import { ProductDetailPanelProps, ProductPrice, ProductSummary } from "../types";
 import { getDefaultImage } from "../config/config";
+import { TryOnLauncher } from "../features/tryOn";
 
 /** Neither half of the panel may be driven to nothing by a drag. */
 const MIN_DETAIL_HEIGHT = 140;
@@ -102,6 +103,8 @@ const ProductDetailPanel: React.FC<ProductDetailPanelProps> = ({
                 ))}
               </div>
             )}
+
+            <TryOnLauncher selectedProduct={selectedProduct} products={products} />
           </>
         ) : (
           <>
