@@ -6,8 +6,8 @@ by [WearAct](https://github.com/TaobaoTmall-AlgorithmProducts/WearAct) on a sepa
 machine. Nothing in this repo runs a model for it.
 
 The feature is off until it is set up: the try-on buttons appear only when the shopping UI can
-reach WearAct with its model loaded, and only on clothing (not shoes, bags, jewelry or eyewear). The orchestrator and the other services are not
-involved.
+reach WearAct with its model loaded, and only on clothing (not shoes, bags, jewelry or eyewear).
+The orchestrator and the other services are not involved.
 
 ## How it fits together
 
@@ -32,29 +32,31 @@ GPU machine
 
 ## What must be running on the GPU machine
 
-- An NVIDIA GPU with 80 GB (H100 or A100 80 GB). WearAct's single-GPU mode uses about 35 GB.
-  Allow 200 GB of disk for code, environment and weights (about 23 GB of weights).
-- WearAct installed as in its README, with `weights/Wan2.2-TI2V-5B` and `weights/WearAct-480p`.
-- Its demo server in single-GPU mode on port 7997, left running:
-  ```bash
-  cd WearAct
-  bash demo/run.sh --single-gpu --gpus 0 --weights-dir ./weights
-  ```
-  It is ready after about a minute, when the log shows `Uvicorn running on http://0.0.0.0:7997`.
-  Check on that machine: `curl -s localhost:7997/health` shows `"runtime_loaded":true`.
+- An NVIDIA GPU with 80 GB (H100 or A100 80 GB) and a CUDA 12.4+ driver. A live session uses
+  the whole GPU; see [Limits](#limits-measured-on-one-h100). About 30 GB of free disk.
+- WearAct with its weights (`Wan2.2-TI2V-5B` and `WearAct-480p`) and its demo server running on
+  port 7997 in single-GPU mode.
 - SSH access from the shopping UI machine with a key (no password prompt).
 
-Known install problem: with a recent `diffusers` (0.43), startup fails with
-`ValueError: window_relative_rope needs a sliding window ...`. That version ignores extra
-keyword arguments to `load_config()`; apply WearAct's model overrides (such as
-`local_attn_size`) to the loaded config in `demo/third_party/wan_src/utils/wan_wrapper.py`
-before `from_config`, or install an older `diffusers`.
+The simplest install is [rkharwar-nv/wearact](https://github.com/rkharwar-nv/wearact), which
+pins upstream WearAct, applies a fix for recent `diffusers`, and downloads the weights:
+
+```bash
+git clone https://github.com/rkharwar-nv/wearact.git && cd wearact
+./setup.sh        # Python 3.11 environment via uv, ~23 GB of weights; safe to rerun
+nohup ./run_demo.sh > demo.log 2>&1 < /dev/null &
+```
+
+It is ready after about a minute, when `demo.log` shows `Uvicorn running on http://0.0.0.0:7997`.
+Check on that machine: `curl -s localhost:7997/health` shows `"runtime_loaded":true`.
+
+To install from [upstream WearAct](https://github.com/TaobaoTmall-AlgorithmProducts/WearAct)
+instead, follow its README and start `bash demo/run.sh --single-gpu --gpus 0 --weights-dir ./weights`.
+With a recent `diffusers` (0.43) startup fails with
+`ValueError: window_relative_rope needs a sliding window ...`; the patch in the repo above fixes it.
 
 WearAct listens on all addresses. Keep port 7997 closed to the internet on the GPU machine
 (firewall or cloud security group); the tunnel only needs SSH.
-
-WearAct serves one shopper at a time; others wait in its queue. One GPU dresses roughly
-10 to 13 frames a second, so the video lags slightly behind the camera.
 
 ## Set up the shopping UI machine
 
@@ -80,7 +82,17 @@ WearAct serves one shopper at a time; others wait in its queue. One GPU dresses 
    ```
 
 The tunnel is a background process; run `tunnel.sh start` again after this machine restarts.
-`tunnel.sh stop` closes it, and the button disappears on the next page load.
+`tunnel.sh stop` closes it, and the try-on buttons disappear on the next page load.
+
+## Limits (measured on one H100)
+
+- One shopper at a time; others see "waiting for a turn" until the session stops or idles 2 minutes.
+- About 13 to 14 dressed frames a second. The first frame arrives 1.5 to 10 seconds after
+  "Start camera"; a garment change takes under a second.
+- While streaming the GPU is 92 to 100% busy at about 530 W.
+- GPU memory: about 35 GB when idle, rising to the full 80 GB within seconds while one garment
+  streams; changing garment releases it. A long session on a single garment may run out of GPU
+  memory, which ends the session; start it again.
 
 ## Use it
 
