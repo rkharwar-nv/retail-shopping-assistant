@@ -60,26 +60,35 @@ WearAct listens on all addresses. Keep port 7997 closed to the internet on the G
 
 ## Set up the shopping UI machine
 
-1. Check SSH works without a prompt. For Brev, `brev login` and `brev refresh` first; the
+1. Get the code and deploy the shopping assistant as usual (see the main [README](../README.md)):
+   ```bash
+   git clone -b rkharwar/virtual-try-on https://github.com/rkharwar-nv/retail-shopping-assistant.git
+   cd retail-shopping-assistant
+   cp .env.example .env       # fill in your keys
+   source .env
+   python scripts/model_config.py deploy --build
+   ```
+2. Check SSH works without a prompt. For Brev, `brev login` and `brev refresh` first; the
    instance name is then an SSH host:
    ```bash
    ssh <gpu-host> 'curl -s localhost:7997/health'
    ```
-2. Write the settings:
+3. Write the settings (only the GPU machine's SSH host is required):
    ```bash
    cp virtual_try_on/tunnel.env.example virtual_try_on/tunnel.env
    # set TRY_ON_SSH_HOST=<gpu-host>
    ```
-3. Open the tunnel and check WearAct answers through it:
+4. Open the tunnel and check WearAct answers through it:
    ```bash
    virtual_try_on/tunnel.sh start
    virtual_try_on/tunnel.sh status
    ```
-4. Deploy (or, if already running, restart just the proxy) and check from the UI side:
+5. Check from the UI side:
    ```bash
-   docker compose up -d --no-deps nginx
    virtual_try_on/tunnel.sh check
    ```
+   If this fails while `status` works, the proxy predates the `/tryon/` route; restart it with
+   `docker compose up -d --no-deps nginx`.
 
 The tunnel is a background process; run `tunnel.sh start` again after this machine restarts.
 `tunnel.sh stop` closes it, and the try-on buttons disappear on the next page load.
@@ -105,6 +114,19 @@ garment; "Change every 10 s" turns cycling on or off.
 
 Settings such as frame size, frame rate and the auto-cycle interval are in
 `ui/src/features/tryOn/config.ts`.
+
+## Day to day
+
+| Task | Where | Command |
+| --- | --- | --- |
+| Start WearAct | GPU machine | `cd wearact && nohup ./run_demo.sh > demo.log 2>&1 < /dev/null &` |
+| Stop WearAct | GPU machine | `pkill -f streamedit.server.app` |
+| Open / close the tunnel | Shopping UI machine | `virtual_try_on/tunnel.sh start` / `stop` (start again after a reboot) |
+| Check everything | Shopping UI machine | `virtual_try_on/tunnel.sh status && virtual_try_on/tunnel.sh check` |
+| Use it | Laptop | `brev port-forward <ui-host> -p 3000:3000`, then open `http://localhost:3000` |
+
+If WearAct is not running or the tunnel is closed, the try-on buttons do not appear and the rest
+of the assistant works as normal.
 
 ## Troubleshooting
 
