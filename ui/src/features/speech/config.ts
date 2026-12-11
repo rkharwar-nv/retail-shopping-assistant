@@ -17,6 +17,8 @@ export const SPEECH = {
     onAfterVoiceInput: true,
     /** Prefer voices that run on the device over ones the browser streams from a server. */
     preferLocalVoice: true,
+    /** Read product lists as names and prices only; false reads the reply exactly as shown. */
+    summarize: true,
     rate: 1,
   },
 };

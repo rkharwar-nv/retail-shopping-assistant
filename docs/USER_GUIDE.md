@@ -64,9 +64,10 @@ one.
 
 Replies can be read aloud too. The speaker icon beside the microphone turns
 this on and off, and it turns on by itself the first time you use the
-microphone unless you have switched it off. Only the text of a reply is read,
-without the product cards, links, or emoji, and starting to talk or sending
-another message stops it.
+microphone unless you have switched it off. The spoken version is shorter
+than the one on screen: a list of products is read as just their names and
+prices, while every sentence outside the list is kept. Links and emoji are
+skipped, and starting to talk or sending another message stops it.
 
 This uses the browser's own speech recognition and speech synthesis, so
 nothing changes on the server, and each icon is hidden in browsers that lack
@@ -82,7 +83,8 @@ the feature:
 
 Settings are in `ui/src/features/speech/config.ts`: `input.enabled` and
 `output.enabled` hide the icons, `input.autoSend: false` leaves the words in the
-box for editing instead of sending them, `output.onAfterVoiceInput: false`
+box for editing instead of sending them, `output.summarize: false` reads replies exactly as shown,
+`output.onAfterVoiceInput: false`
 keeps read-aloud off until the shopper turns it on, and `lang` takes a
 language tag such as `en-GB` to override the browser's language.
 

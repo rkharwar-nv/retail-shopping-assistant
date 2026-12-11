@@ -3,6 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 import { SPEECH, speechLang } from "./config";
+import { spokenSummary } from "./spokenSummary";
 import { speechChunks, spokenText } from "./spokenText";
 
 const STORAGE_KEY = "shopping-assistant.readAloud";
@@ -74,7 +75,8 @@ const pickVoice = (lang: string): SpeechSynthesisVoice | undefined => {
 /** Read a finished reply aloud, if read-aloud is on. Replaces anything still being read. */
 export const speakReply = (markdown: string): void => {
   if (!speechOutputSupported() || !readAloudEnabled()) return;
-  const chunks = speechChunks(spokenText(markdown));
+  const heard = SPEECH.output.summarize ? spokenSummary(markdown) : markdown;
+  const chunks = speechChunks(spokenText(heard));
   if (chunks.length === 0) return;
 
   const synth = window.speechSynthesis;
