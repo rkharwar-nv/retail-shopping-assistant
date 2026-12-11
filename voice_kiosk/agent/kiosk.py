@@ -1,0 +1,228 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""The kiosk's side of the conversation, between speech-to-text and text-to-speech.
+
+A shopper wakes the kiosk with "Hey Avi". After each spoken reply the kiosk keeps listening
+for a few seconds, so a follow-up needs no wake phrase. While the kiosk is speaking or
+thinking, only "Hey Avi" is heard, so its own voice coming back through the microphone is
+never taken for a question; "Hey Avi" also cuts the kiosk off mid-sentence. After a quiet
+spell the kiosk forgets the shopper and starts again with a new conversation and empty cart.
+
+The screen is told what is happening with RTVI server messages:
+    {"kind": "state", "state": "idle" | "listening" | "thinking" | "speaking"}
+    {"kind": "heard", "text": ..., "accepted": bool}
+    {"kind": "reply", "text": ..., "spoken": ..., "products": [...], "images": {...}}
+    {"kind": "shopper", "conversation_id": ..., "cart_id": ...}
+"""
+
+import asyncio
+import re
+import time
+from dataclasses import dataclass
+
+from loguru import logger
+from pipecat.frames.frames import (
+    BotStartedSpeakingFrame,
+    BotStoppedSpeakingFrame,
+    CancelFrame,
+    EndFrame,
+    Frame,
+    StartFrame,
+    TranscriptionFrame,
+    TTSSpeakFrame,
+    VADUserStartedSpeakingFrame,
+)
+from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
+from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
+
+from .shopping import ShoppingAssistant, Shopper
+from .wake import strip_wake
+
+GREETING = "Good day. How may I help you?"
+ONE_MOMENT = "One moment."
+HELP = (
+    "You can ask me to find something, compare pieces, or add one to your bag. "
+    "Start with Hey Avi, and I'm listening."
+)
+START_OVER = "Certainly. Let's begin afresh."
+GOODBYE = "Thank you for visiting. Goodbye."
+TROUBLE = "I'm sorry, I couldn't reach the shop just now. Please ask me again."
+
+COMMANDS = {
+    "stop": {"stop", "cancel", "never mind", "nevermind", "quiet", "be quiet", "that's all", "shush"},
+    "start_over": {"start over", "start again", "reset", "new session", "clear", "begin again"},
+    "goodbye": {"goodbye", "bye", "good bye", "bye bye", "i'm done", "that's it", "thank you goodbye"},
+    "help": {"help", "what can you do", "what can i say", "how does this work"},
+}
+
+
+@dataclass
+class KioskSettings:
+    follow_up_seconds: float = 8.0
+    idle_reset_seconds: float = 90.0
+    one_moment_after_seconds: float = 1.5
+
+
+def command_of(text: str) -> str | None:
+    said = re.sub(r"[^a-z' ]+", " ", text.lower())
+    said = re.sub(r"\s+", " ", said).strip()
+    said = re.sub(r"^(?:please |ok |okay )|(?: please| thanks| thank you)$", "", said).strip()
+    return next((name for name, phrases in COMMANDS.items() if said in phrases), None)
+
+
+class KioskConversation(FrameProcessor):
+    def __init__(self, assistant: ShoppingAssistant, settings: KioskSettings | None = None, **kwargs):
+        super().__init__(**kwargs)
+        self._assistant = assistant
+        self._settings = settings or KioskSettings()
+        self._shopper = Shopper()
+        self._speaking = False
+        self._heard_during_speech = False
+        self._state = "idle"
+        self._listening_until = 0.0
+        self._last_activity = time.monotonic()
+        self._answer_task: asyncio.Task | None = None
+        self._idle_task: asyncio.Task | None = None
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+
+        if isinstance(frame, StartFrame):
+            await self.push_frame(frame, direction)
+            self._idle_task = self.create_task(self._watch_idle())
+            await self._tell_shopper()
+            await self._tell_state("idle")
+            return
+        if isinstance(frame, (EndFrame, CancelFrame)):
+            await self._stop_tasks()
+        elif isinstance(frame, BotStartedSpeakingFrame):
+            self._speaking = True
+            await self._tell_state("speaking")
+        elif isinstance(frame, BotStoppedSpeakingFrame):
+            self._speaking = False
+            if self._thinking:
+                await self._tell_state("thinking")
+            else:
+                self._listening_until = time.monotonic() + self._settings.follow_up_seconds
+                await self._tell_state("listening")
+        elif isinstance(frame, VADUserStartedSpeakingFrame):
+            self._heard_during_speech = self._speaking or self._thinking
+        elif isinstance(frame, TranscriptionFrame):
+            await self._heard(frame.text)
+            return
+
+        await self.push_frame(frame, direction)
+
+    @property
+    def _thinking(self) -> bool:
+        return self._answer_task is not None and not self._answer_task.done()
+
+    @property
+    def _listening(self) -> bool:
+        return time.monotonic() < self._listening_until
+
+    async def _heard(self, text: str):
+        after_wake = strip_wake(text)
+        busy = self._speaking or self._thinking or self._heard_during_speech
+        self._heard_during_speech = False
+        accepted = after_wake is not None or (self._listening and not busy)
+        await self._tell({"kind": "heard", "text": text, "accepted": accepted})
+        if not accepted:
+            logger.debug(f"ignored: [{text}]")
+            return
+
+        self._last_activity = time.monotonic()
+        self._listening_until = 0.0
+        if after_wake is not None and (self._speaking or self._thinking):
+            await self._interrupt()
+
+        request = text if after_wake is None else after_wake
+        command = command_of(request) if request else None
+        if not request:
+            await self._say(GREETING)
+        elif command == "stop":
+            self._listening_until = time.monotonic() + self._settings.follow_up_seconds
+            await self._tell_state("listening")
+        elif command == "help":
+            await self._say(HELP)
+        elif command in ("start_over", "goodbye"):
+            await self._new_shopper()
+            await self._say(START_OVER if command == "start_over" else GOODBYE)
+        else:
+            self._answer_task = self.create_task(self._answer(request))
+
+    async def _answer(self, query: str):
+        await self._tell_state("thinking")
+        one_moment = self.create_task(self._say_one_moment())
+        try:
+            reply = await self._assistant.ask(self._shopper, query)
+            spoken = await self._assistant.brief(reply.text) if reply.text else TROUBLE
+        except Exception as error:  # noqa: BLE001 - the shopper hears an apology instead.
+            logger.warning(f"shopping assistant failed: {type(error).__name__}: {error}")
+            reply, spoken = None, TROUBLE
+        finally:
+            await self.cancel_task(one_moment)
+        if reply is not None:
+            await self._tell(
+                {
+                    "kind": "reply",
+                    "text": reply.text,
+                    "spoken": spoken,
+                    "products": reply.products,
+                    "images": reply.images,
+                }
+            )
+        self._last_activity = time.monotonic()
+        await self._say(spoken)
+
+    async def _say_one_moment(self):
+        await asyncio.sleep(self._settings.one_moment_after_seconds)
+        await self._say(ONE_MOMENT)
+
+    async def _say(self, text: str):
+        await self.push_frame(TTSSpeakFrame(text, append_to_context=False))
+
+    async def _interrupt(self):
+        if self._answer_task is not None:
+            await self.cancel_task(self._answer_task)
+            self._answer_task = None
+        await self.broadcast_interruption()
+
+    async def _new_shopper(self):
+        self._shopper = Shopper()
+        await self._tell_shopper()
+
+    async def _watch_idle(self):
+        while True:
+            await asyncio.sleep(1)
+            if self._state == "listening" and not self._listening:
+                await self._tell_state("idle")
+            quiet = time.monotonic() - self._last_activity
+            if quiet > self._settings.idle_reset_seconds and not (self._speaking or self._thinking):
+                logger.info("no one has spoken for a while: new shopper")
+                await self._new_shopper()
+                await self._tell_state("idle")
+                self._last_activity = time.monotonic()
+
+    async def _stop_tasks(self):
+        for task in (self._answer_task, self._idle_task):
+            if task is not None:
+                await self.cancel_task(task)
+        self._answer_task = self._idle_task = None
+
+    async def _tell_shopper(self):
+        await self._tell(
+            {
+                "kind": "shopper",
+                "conversation_id": self._shopper.conversation_id,
+                "cart_id": self._shopper.cart_id,
+            }
+        )
+
+    async def _tell_state(self, state: str):
+        self._state = state
+        await self._tell({"kind": "state", "state": state})
+
+    async def _tell(self, data: dict):
+        await self.push_frame(RTVIServerMessageFrame(data=data))

@@ -34,5 +34,24 @@ def test_short_clauses_are_joined():
     ]
 
 
+def test_long_sentence_without_commas_splits_before_a_joining_word():
+    text = (
+        "I looked for red dresses in the apparel section and found nothing "
+        "that matched both at once."
+    )
+    assert phrases(text) == [
+        "I looked for red dresses in the apparel section",
+        "and found nothing that matched both at once.",
+    ]
+
+
+def test_long_run_without_joining_words_is_cut_by_length():
+    assert phrases("one two three four five six seven", max_words=3) == [
+        "one two three",
+        "four five six",
+        "seven",
+    ]
+
+
 def test_empty_text():
     assert phrases("   ") == []
