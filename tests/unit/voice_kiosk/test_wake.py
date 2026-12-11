@@ -15,6 +15,7 @@ from voice_kiosk.agent.wake import strip_wake
         ("Hiyavi.", ""),
         ("Hi A V.", ""),
         ("Hi Avie.", ""),
+        ("Hey Abbey.", ""),
         ("Hey Avi, show me red dresses.", "show me red dresses."),
         ("Hey Ave, show me red dresses.", "show me red dresses."),
         ("Hey Avi. Stop.", "Stop."),

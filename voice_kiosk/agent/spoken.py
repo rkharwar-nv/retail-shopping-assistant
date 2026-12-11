@@ -21,6 +21,25 @@ def plain(text: str) -> str:
     return re.sub(r"\s+", " ", " ".join(lines)).strip()
 
 
+LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+", re.MULTILINE)
+NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+FALLBACK_WORDS = 25
+
+
+def fallback_brief(text: str, product_count: int = 0) -> str:
+    """Something short to say aloud: the opening sentence before any list, then a pointer
+    to the screen instead of reading the list."""
+    intro = LIST_ITEM.split(text, maxsplit=1)[0]
+    spoken = first_sentences(intro, count=1, max_words=FALLBACK_WORDS).rstrip(":;,")
+    if spoken and spoken[-1] not in ".!?":
+        spoken += "."
+    if product_count:
+        count = NUMBERS[product_count] if product_count < len(NUMBERS) else str(product_count)
+        noun = "option" if product_count == 1 else "options"
+        spoken = f"{spoken} I've put {count} {noun} on the screen.".strip()
+    return spoken
+
+
 def first_sentences(text: str, count: int = 2, max_words: int = MAX_WORDS) -> str:
     """The first sentences of a reply, without markdown, cut to about max_words."""
     sentences = SENTENCE_END.split(plain(text))[:count]

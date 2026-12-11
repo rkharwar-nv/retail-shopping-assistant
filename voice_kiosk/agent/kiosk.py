@@ -59,7 +59,7 @@ COMMANDS = {
 
 @dataclass
 class KioskSettings:
-    follow_up_seconds: float = 8.0
+    follow_up_seconds: float = 10.0
     idle_reset_seconds: float = 90.0
     one_moment_after_seconds: float = 1.5
 
@@ -79,6 +79,7 @@ class KioskConversation(FrameProcessor):
         self._shopper = Shopper()
         self._speaking = False
         self._heard_during_speech = False
+        self._started_in_window = False
         self._state = "idle"
         self._listening_until = 0.0
         self._last_activity = time.monotonic()
@@ -108,6 +109,9 @@ class KioskConversation(FrameProcessor):
                 await self._tell_state("listening")
         elif isinstance(frame, VADUserStartedSpeakingFrame):
             self._heard_during_speech = self._speaking or self._thinking
+            # The follow-up window counts from when the shopper starts talking, not from
+            # when the transcript arrives a second or two later.
+            self._started_in_window = self._listening
         elif isinstance(frame, TranscriptionFrame):
             await self._heard(frame.text)
             return
@@ -125,8 +129,9 @@ class KioskConversation(FrameProcessor):
     async def _heard(self, text: str):
         after_wake = strip_wake(text)
         busy = self._speaking or self._thinking or self._heard_during_speech
-        self._heard_during_speech = False
-        accepted = after_wake is not None or (self._listening and not busy)
+        in_window = self._started_in_window or self._listening
+        self._heard_during_speech = self._started_in_window = False
+        accepted = after_wake is not None or (in_window and not busy)
         await self._tell({"kind": "heard", "text": text, "accepted": accepted})
         if not accepted:
             logger.debug(f"ignored: [{text}]")
@@ -157,7 +162,7 @@ class KioskConversation(FrameProcessor):
         one_moment = self.create_task(self._say_one_moment())
         try:
             reply = await self._assistant.ask(self._shopper, query)
-            spoken = await self._assistant.brief(reply.text) if reply.text else TROUBLE
+            spoken = await self._assistant.brief(reply) if reply.text else TROUBLE
         except Exception as error:  # noqa: BLE001 - the shopper hears an apology instead.
             logger.warning(f"shopping assistant failed: {type(error).__name__}: {error}")
             reply, spoken = None, TROUBLE

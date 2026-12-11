@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from .spoken import first_sentences
+from .spoken import fallback_brief
 
 
 @dataclass
@@ -73,17 +73,17 @@ class ShoppingAssistant:
             lines = [line async for line in response.aiter_lines()]
         return parse_events(lines, reply)
 
-    async def brief(self, text: str) -> str:
-        """The short spoken version of a reply; the first sentences if the server has none."""
+    async def brief(self, reply: Reply) -> str:
+        """The short spoken version of a reply, or a short fallback if the server can't write one."""
         try:
-            response = await self._client.post("/speech/brief", json={"text": text}, timeout=15.0)
+            response = await self._client.post("/speech/brief", json={"text": reply.text}, timeout=15.0)
             if response.status_code == 200:
                 spoken = response.json().get("spoken", "").strip()
                 if spoken:
                     return spoken
         except httpx.HTTPError:
             pass
-        return first_sentences(text)
+        return fallback_brief(reply.text, len(reply.products))
 
     async def close(self):
         await self._client.aclose()
