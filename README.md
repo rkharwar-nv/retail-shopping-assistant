@@ -55,7 +55,7 @@ Run it on NVIDIA-hosted endpoints with no local GPU, or serve the models yoursel
 
 - **Natural-language product search** — the agent plans the query, the catalog retrieves deterministically
 - **Photo and video understanding** — Nemotron 3.5 Super VL reads uploads in shopping context
-- **Speech input** — click the microphone and talk instead of typing; uses the browser's speech recognition, see [Speaking instead of typing](docs/USER_GUIDE.md#speaking-instead-of-typing)
+- **Speech in and out** — talk instead of typing, and hear replies read aloud; uses the browser's speech recognition and synthesis, see [Speaking instead of typing](docs/USER_GUIDE.md#speaking-instead-of-typing)
 - **Deterministic cart** — typed tools, with totals computed in code rather than generated
 - **Skills with enforced tool grants** — each skill declares its tools, and the grant is rechecked at dispatch
 - **Durable conversation turns** — a turn's outcome and the products it showed survive a restart

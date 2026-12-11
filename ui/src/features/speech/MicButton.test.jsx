@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { toast } from "react-toastify";
 
 import { MicButton } from "./MicButton";
+import { readAloudEnabled, resetReadAloud } from "./readAloud";
 import { messageForError, transcriptOf } from "./recognition";
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
@@ -34,6 +35,8 @@ let root;
 
 beforeEach(() => {
   instances = [];
+  window.localStorage.clear();
+  resetReadAloud();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -74,6 +77,7 @@ test("shows words as they arrive and sends the message when the shopper stops", 
 
   act(() => recognition.onend());
   expect(onSend).toHaveBeenCalledWith("show me red dresses");
+  expect(readAloudEnabled()).toBe(true);
   expect(button().getAttribute("aria-label")).toBe("Speak your message");
 });
 

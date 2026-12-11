@@ -5,9 +5,9 @@ import React from "react";
 import { toast } from "react-toastify";
 import { Mic as MicIcon, Stop as StopIcon } from "@mui/icons-material";
 
-import { SPEECH_INPUT } from "./config";
+import { SPEECH } from "./config";
 import { useSpeechInput } from "./useSpeechInput";
-import "./speechInput.css";
+import "./speech.css";
 
 interface MicButtonProps {
   /** Receives the words so far, to show in the message box. */
@@ -23,7 +23,7 @@ export const MicButton: React.FC<MicButtonProps> = ({ onText, onSend, disabled, 
   const { supported, listening, start, stop } = useSpeechInput({
     onText,
     onDone: (text) => {
-      if (SPEECH_INPUT.autoSend) onSend(text);
+      if (SPEECH.input.autoSend) onSend(text);
     },
     onError: (message) => toast.error(message),
   });

@@ -62,19 +62,29 @@ pause. Click the icon again to stop early; what you said so far is sent. An
 attached photo or video goes with the spoken message, as it would with a typed
 one.
 
-This uses the browser's own speech recognition, so nothing changes on the
-server, and the icon is hidden in browsers that lack it:
+Replies can be read aloud too. The speaker icon beside the microphone turns
+this on and off, and it turns on by itself the first time you use the
+microphone unless you have switched it off. Only the text of a reply is read,
+without the product cards, links, or emoji, and starting to talk or sending
+another message stops it.
 
-- Chrome and Edge support it, and so does Safari. Firefox does not.
+This uses the browser's own speech recognition and speech synthesis, so
+nothing changes on the server, and each icon is hidden in browsers that lack
+the feature:
+
+- Speech input works in Chrome, Edge, and Safari, but not Firefox. Read-aloud
+  works in all four.
 - The page must be opened over HTTPS or from `localhost`, and the browser asks
   for microphone permission the first time.
 - Chrome and Edge send the audio to their vendor's speech service to
-  transcribe it. Don't offer it where that is not acceptable.
+  transcribe it. Don't offer speech input where that is not acceptable.
+  Read-aloud prefers a voice that runs on the device.
 
-Settings are in `ui/src/features/speechInput/config.ts`. Set `enabled: false`
-to hide the icon, `autoSend: false` to leave the words in the box for editing
-instead of sending them, and `lang` to a language tag such as `en-GB` to
-override the browser's language.
+Settings are in `ui/src/features/speech/config.ts`: `input.enabled` and
+`output.enabled` hide the icons, `input.autoSend: false` leaves the words in the
+box for editing instead of sending them, `output.onAfterVoiceInput: false`
+keeps read-aloud off until the shopper turns it on, and `lang` takes a
+language tag such as `en-GB` to override the browser's language.
 
 ## Image search
 
@@ -106,6 +116,10 @@ no-match answer applies only to what it actually searched for.
 for example), or the page is not on HTTPS or `localhost`. If the icon is there
 but reports that the microphone is blocked, allow it in the browser's site
 settings and reload.
+
+**Replies are not read aloud.** Check the speaker icon is on and the device is
+not muted. Some systems install no voice for the page's language; set `lang` in
+`ui/src/features/speech/config.ts` to one that has a voice.
 
 **Replies are slow.** A turn makes several model calls, and complex requests
 make more. If it is consistently slow, that is a deployment concern —

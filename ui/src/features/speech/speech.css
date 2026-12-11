@@ -10,6 +10,10 @@
   color: #fff;
 }
 
+.read-aloud-button--on {
+  border-color: var(--primary);
+}
+
 @keyframes mic-button-pulse {
   0%,
   100% {

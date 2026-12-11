@@ -655,7 +655,9 @@ html {
   align-items: center;
   display: grid;
   gap: 8px;
-  grid-template-columns: minmax(0, 1fr) 38px 38px 38px;
+  grid-auto-columns: 38px;
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .chatbox__footer input.input_test {
@@ -779,7 +781,7 @@ html {
   }
 
   .chatbox__composer {
-    grid-template-columns: minmax(0, 1fr) 36px 36px 36px;
+    grid-auto-columns: 36px;
   }
 }
 

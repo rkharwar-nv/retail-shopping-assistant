@@ -53,7 +53,7 @@ import {
   turnFingerprint,
 } from "../../utils";
 import logo from "../../assets/nvidia-logo.png";
-import { MicButton } from "../../features/speechInput";
+import { MicButton, ReadAloudButton, speakReply, stopSpeaking } from "../../features/speech";
 
 /**
  * Main chatbox component for the shopping assistant
@@ -564,6 +564,7 @@ const Chatbox: React.FC<ChatboxProps> = ({
       return;
     }
 
+    stopSpeaking();
     const userSession = getOrCreateUserSession();
     setConversationId(userSession.conversationId);
     setIsLoading(true);
@@ -689,6 +690,7 @@ const Chatbox: React.FC<ChatboxProps> = ({
             // Stream closed by server; enable submit immediately
             settleTurn(requestId);
             setIsLoading(false);
+            speakReply(fullResponse);
             return;
           }
           
@@ -831,6 +833,7 @@ const Chatbox: React.FC<ChatboxProps> = ({
           }
         }
       }
+      speakReply(fullResponse);
       
     } catch (error) {
       // A reset mid-turn aborts on purpose. Toasting it would report the
@@ -864,6 +867,7 @@ const Chatbox: React.FC<ChatboxProps> = ({
     // products into the session that replaces this one.
     inFlightRef.current?.abort();
     inFlightRef.current = null;
+    stopSpeaking();
     setMessages([]);
     setImage("");
     setPreviewImage("");
@@ -1077,6 +1081,8 @@ const Chatbox: React.FC<ChatboxProps> = ({
               onText={setNewMessage}
               onSend={(text) => void handleSendMessage(text)}
             />
+
+            <ReadAloudButton className="chatbox__icon-button" />
 
             <label className="chatbox__icon-button" aria-label="Attach media">
               <AttachFileIcon fontSize="small" />

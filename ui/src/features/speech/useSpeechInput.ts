@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SPEECH_INPUT } from "./config";
+import { SPEECH, speechLang } from "./config";
+import { noteVoiceInput } from "./readAloud";
 import { RecognitionLike, messageForError, recognitionCtor, transcriptOf } from "./recognition";
 
 export interface SpeechInputHandlers {
@@ -15,7 +16,7 @@ export interface SpeechInputHandlers {
 
 /** One utterance per start(): listens until a pause, then reports the text. */
 export const useSpeechInput = (handlers: SpeechInputHandlers) => {
-  const supported = SPEECH_INPUT.enabled && recognitionCtor() !== null;
+  const supported = SPEECH.input.enabled && recognitionCtor() !== null;
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<RecognitionLike | null>(null);
   const handlersRef = useRef(handlers);
@@ -26,7 +27,7 @@ export const useSpeechInput = (handlers: SpeechInputHandlers) => {
     if (!Recognition || recognitionRef.current) return;
 
     const recognition = new Recognition();
-    recognition.lang = SPEECH_INPUT.lang || navigator.language;
+    recognition.lang = speechLang();
     recognition.interimResults = true;
     recognition.continuous = false;
     recognition.maxAlternatives = 1;
@@ -48,6 +49,7 @@ export const useSpeechInput = (handlers: SpeechInputHandlers) => {
       if (!failed && heard) handlersRef.current.onDone(heard);
     };
 
+    noteVoiceInput();
     recognitionRef.current = recognition;
     setListening(true);
     try {
