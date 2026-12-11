@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export const SPEECH = {
-  /** BCP 47 language tag for listening and speaking; empty uses the browser's language. */
+  /** BCP 47 language tag for listening; empty uses the browser's language. */
   lang: "",
   input: {
     /** Show the microphone button in browsers that support speech recognition. */
@@ -15,11 +15,24 @@ export const SPEECH = {
     enabled: true,
     /** Start reading replies aloud once the shopper speaks, unless they have turned it off. */
     onAfterVoiceInput: true,
-    /** Prefer voices that run on the device over ones the browser streams from a server. */
+    /**
+     * Ask the server for a short spoken version of each reply (one small model call).
+     * Without it, or if it fails, product lists are read as names and prices only.
+     */
+    brief: true,
+    /** Relative to the API base URL. */
+    briefPath: "/speech/brief",
+    /** Read the reply exactly as shown, ignoring both shortenings. */
+    verbatim: false,
+    /**
+     * Voices to use, best first, matched by name. The first two are natural voices
+     * Edge and Chrome stream from Microsoft and Google; Daniel is Apple's, on device.
+     */
+    voices: ["Microsoft Ryan Online (Natural)", "Microsoft Thomas Online (Natural)", "Google UK English Male", "Daniel"],
+    /** With none of those, prefer a voice that runs on the device. */
     preferLocalVoice: true,
-    /** Read product lists as names and prices only; false reads the reply exactly as shown. */
-    summarize: true,
-    rate: 1,
+    rate: 0.95,
+    pitch: 0.9,
   },
 };
 

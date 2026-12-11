@@ -672,6 +672,24 @@ untrusted operator/evaluation metadata like application logs: apply the same
 access control and retention policy, never follow instructions embedded in its
 values, and never display it as shopper-facing content.
 
+### POST `/speech/brief`
+
+Rewrites a finished reply as two or three sentences to be spoken, for the UI's
+read-aloud. One call to the app LLM, written from the reply text alone, so it
+names no product, price, or offer the reply did not. Keeps caveats and any
+question the reply asks.
+
+**Request Body:** `{"text": "<the reply as shown, up to 8000 characters>"}`
+
+**Response:** `{"spoken": "<what to say>"}`. `spoken` is empty when the model
+call fails or no app LLM is configured; the UI then reads a trimmed reply.
+
+```bash
+curl -X POST "http://localhost:8009/speech/brief" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Here are four summer dresses: ..."}'
+```
+
 ### GET `/capabilities`
 
 Returns runtime media settings that clients should enforce before upload and

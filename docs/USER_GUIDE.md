@@ -64,14 +64,17 @@ one.
 
 Replies can be read aloud too. The speaker icon beside the microphone turns
 this on and off, and it turns on by itself the first time you use the
-microphone unless you have switched it off. The spoken version is shorter
-than the one on screen: a list of products is read as just their names and
-prices, while every sentence outside the list is kept. Links and emoji are
-skipped, and starting to talk or sending another message stops it.
+microphone unless you have switched it off. What you hear is not the text on
+screen: the assistant writes a separate spoken version, two or three sentences
+in the manner of a concierge, that names a product or two, keeps any caveat or
+question, and leaves the details to the screen. If that version can't be
+written, the reply is read with product lists cut to names and prices. Starting
+to talk or sending another message stops it.
 
-This uses the browser's own speech recognition and speech synthesis, so
-nothing changes on the server, and each icon is hidden in browsers that lack
-the feature:
+Listening and speaking use the browser's own speech recognition and speech
+synthesis; the spoken version is the one server call, to the app's language
+model (see [`POST /speech/brief`](API.md#post-speechbrief)). Each icon is hidden
+in browsers that lack the feature:
 
 - Speech input works in Chrome, Edge, and Safari, but not Firefox. Read-aloud
   works in all four.
@@ -79,13 +82,18 @@ the feature:
   for microphone permission the first time.
 - Chrome and Edge send the audio to their vendor's speech service to
   transcribe it. Don't offer speech input where that is not acceptable.
-  Read-aloud prefers a voice that runs on the device.
+- Read-aloud prefers a British male voice: Microsoft Ryan in Edge, which sounds
+  the most natural, Google UK English Male in Chrome, and Daniel on Apple
+  devices. The Edge and Chrome voices are streamed by Microsoft and Google, so
+  the spoken text goes to them; without any of these, a voice on the device is
+  used.
 
 Settings are in `ui/src/features/speech/config.ts`: `input.enabled` and
 `output.enabled` hide the icons, `input.autoSend: false` leaves the words in the
-box for editing instead of sending them, `output.summarize: false` reads replies exactly as shown,
-`output.onAfterVoiceInput: false`
-keeps read-aloud off until the shopper turns it on, and `lang` takes a
+box for editing instead of sending them, `output.brief: false` skips the spoken
+version, `output.verbatim: true` reads replies exactly as shown,
+`output.voices` lists the voices to try in order, `output.onAfterVoiceInput:
+false` keeps read-aloud off until the shopper turns it on, and `lang` takes a
 language tag such as `en-GB` to override the browser's language.
 
 ## Image search

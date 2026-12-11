@@ -690,7 +690,7 @@ const Chatbox: React.FC<ChatboxProps> = ({
             // Stream closed by server; enable submit immediately
             settleTurn(requestId);
             setIsLoading(false);
-            speakReply(fullResponse);
+            void speakReply(fullResponse);
             return;
           }
           
@@ -833,7 +833,7 @@ const Chatbox: React.FC<ChatboxProps> = ({
           }
         }
       }
-      speakReply(fullResponse);
+      void speakReply(fullResponse);
       
     } catch (error) {
       // A reset mid-turn aborts on purpose. Toasting it would report the

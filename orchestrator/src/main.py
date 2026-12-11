@@ -30,6 +30,7 @@ from .config import load_config
 from .media_perception import MEDIA_ONLY_QUERY
 from .runtime.identity import cart_user_id_for, create_request_identity
 from .runtime.runtime import DeepAgentsRuntime
+from .spoken_brief import MAX_REPLY_CHARS, SpokenBriefWriter
 
 # Configure logging
 logging.basicConfig(
@@ -87,6 +88,7 @@ _configure_tracing()
 try:
     config = load_config()  # Load and validate configuration
     assistant_runtime = DeepAgentsRuntime(config)
+    spoken_brief_writer = SpokenBriefWriter(config)
 except Exception as e:
     logger.error(f"Failed to initialize application: {e}")
     raise
@@ -345,6 +347,18 @@ async def health_check():
         "timestamp": time.time(),
         "version": "1.0.0"
     }
+
+
+class SpokenBriefRequest(BaseModel):
+    """A finished reply, as shown on screen."""
+
+    text: str = Field(..., max_length=MAX_REPLY_CHARS)
+
+
+@app.post("/speech/brief")
+async def speech_brief(request: SpokenBriefRequest):
+    """A short spoken version of a reply for read-aloud; empty when it can't be written."""
+    return {"spoken": await spoken_brief_writer.write(request.text)}
 
 
 @app.get("/capabilities")

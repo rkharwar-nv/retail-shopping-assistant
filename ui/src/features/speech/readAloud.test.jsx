@@ -5,7 +5,15 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 
 import { ReadAloudButton } from "./ReadAloudButton";
-import { noteVoiceInput, readAloudEnabled, resetReadAloud, setReadAloud, speakReply } from "./readAloud";
+import {
+  noteVoiceInput,
+  pickVoice,
+  readAloudEnabled,
+  resetReadAloud,
+  setReadAloud,
+  speakReply,
+  stopSpeaking,
+} from "./readAloud";
 import { speechChunks, spokenText } from "./spokenText";
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
@@ -23,6 +31,7 @@ const voices = [
 ];
 
 let synth;
+let brief;
 let container;
 let root;
 
@@ -30,6 +39,8 @@ beforeEach(() => {
   synth = { speak: vi.fn(), cancel: vi.fn(), getVoices: () => voices };
   window.speechSynthesis = synth;
   window.SpeechSynthesisUtterance = FakeUtterance;
+  brief = { spoken: "" };
+  global.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(brief) }));
   window.localStorage.clear();
   resetReadAloud();
   container = document.createElement("div");
@@ -46,15 +57,43 @@ afterEach(() => {
 
 const spoken = () => synth.speak.mock.calls.map(([utterance]) => utterance.text);
 
-test("off until turned on, and then a finished reply is read in sentences", () => {
-  speakReply("Hello there.");
+test("off until turned on, and then the server's spoken version is read", async () => {
+  await speakReply("Hello there.");
   expect(synth.speak).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
 
   setReadAloud(true);
-  speakReply("Here are **two** dresses. Both are under $80!");
-  expect(synth.cancel).toHaveBeenCalled();
-  expect(spoken()).toEqual(["Here are two dresses. Both are under $80!"]);
-  expect(synth.speak.mock.calls[0][0].voice.name).toBe("Device");
+  brief = { spoken: "Good evening. Two dresses for you, both under eighty dollars." };
+  await speakReply("Here are **two** dresses. Both are under $80!");
+  expect(fetch).toHaveBeenCalledWith("/api/speech/brief", expect.objectContaining({ method: "POST" }));
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ text: "Here are **two** dresses. Both are under $80!" });
+  expect(spoken()).toEqual(["Good evening. Two dresses for you, both under eighty dollars."]);
+  expect(synth.speak.mock.calls[0][0].pitch).toBeLessThan(1);
+});
+
+test("without a spoken version from the server, a trimmed reply is read", async () => {
+  setReadAloud(true);
+  global.fetch = vi.fn(() => Promise.reject(new Error("offline")));
+  await speakReply("Two picks:\n\n1. **Wavy Dress** — $69.99\n   - cotton\n2. **Coral Maxi** — $99.99");
+  expect(spoken()).toEqual(["Two picks: Wavy Dress, $69.99; and Coral Maxi, $99.99."]);
+});
+
+test("a spoken version that arrives after the shopper moved on is dropped", async () => {
+  setReadAloud(true);
+  let answer;
+  global.fetch = vi.fn(() => new Promise((resolve) => (answer = resolve)));
+  const pending = speakReply("A reply.");
+  stopSpeaking();
+  answer({ ok: true, json: () => Promise.resolve({ spoken: "Too late." }) });
+  await pending;
+  expect(synth.speak).not.toHaveBeenCalled();
+});
+
+test("a British male voice is preferred, then one on the device", () => {
+  const british = { name: "Google UK English Male", lang: "en-GB", localService: false, default: false };
+  expect(pickVoice([...voices, british], "en-US").name).toBe("Google UK English Male");
+  expect(pickVoice(voices, "en-US").name).toBe("Device");
+  expect(pickVoice([british, ...voices], "fr-FR").name).toBe("French");
 });
 
 test("using the microphone turns it on, unless the shopper turned it off", () => {
