@@ -1,0 +1,279 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* Read from a step away: large type, high contrast, nothing small that matters. */
+.kiosk {
+  --kiosk-ink: #f5f1ea;
+  --kiosk-muted: #a8a29a;
+  --kiosk-bg: #121110;
+  --kiosk-panel: #1d1b19;
+  --kiosk-accent: #c9a96e;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--kiosk-bg);
+  color: var(--kiosk-ink);
+  font-family: "NVIDIA Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: none;
+  overflow: hidden;
+}
+
+.kiosk__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  padding: 1.5rem 2.5rem;
+}
+
+.kiosk__brand {
+  font-size: 1.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--kiosk-accent);
+}
+
+.kiosk-bag {
+  text-align: right;
+  font-size: 1.3rem;
+}
+
+.kiosk-bag--empty {
+  color: var(--kiosk-muted);
+}
+
+.kiosk-bag__title {
+  font-weight: 600;
+}
+
+.kiosk-bag__lines {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--kiosk-muted);
+  font-size: 1.1rem;
+}
+
+.kiosk__main {
+  min-height: 0;
+  padding: 0 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kiosk-welcome {
+  text-align: center;
+}
+
+.kiosk-welcome__invite {
+  margin: 0 0 2rem;
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 300;
+}
+
+.kiosk-welcome__examples {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--kiosk-muted);
+  font-size: clamp(1.2rem, 2.2vw, 1.8rem);
+  line-height: 1.8;
+}
+
+.kiosk-cards {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.5rem;
+  align-content: center;
+}
+
+.kiosk-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--kiosk-panel);
+  border-radius: 1rem;
+  overflow: hidden;
+  max-height: 100%;
+}
+
+.kiosk-card__number {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--kiosk-accent);
+  color: var(--kiosk-bg);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.kiosk-card__image {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 46vh;
+  object-fit: cover;
+  background: #2a2724;
+}
+
+.kiosk-card__body {
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.kiosk-card__name {
+  margin: 0 0 0.4rem;
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.kiosk-card__meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: var(--kiosk-muted);
+  font-size: 1.15rem;
+}
+
+.kiosk-card__price {
+  color: var(--kiosk-ink);
+  font-weight: 600;
+}
+
+.kiosk__footer {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 1.5rem 2.5rem 2rem;
+  min-height: 9rem;
+}
+
+.kiosk-captions {
+  flex: 1;
+  min-width: 0;
+}
+
+.kiosk-captions__state {
+  display: block;
+  font-size: 1.1rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--kiosk-accent);
+}
+
+.kiosk-captions__heard,
+.kiosk-captions__spoken,
+.kiosk-captions__hint {
+  margin: 0.4rem 0 0;
+  font-size: clamp(1.3rem, 2.4vw, 2rem);
+  line-height: 1.35;
+}
+
+.kiosk-captions__heard {
+  color: var(--kiosk-muted);
+  font-style: italic;
+}
+
+.kiosk-captions__hint {
+  color: var(--kiosk-muted);
+}
+
+/* The orb: still when idle, breathing when listening, turning when thinking, pulsing when speaking. */
+.kiosk-orb {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f3e3c3, var(--kiosk-accent) 55%, #6d5a37);
+  opacity: 0.45;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.kiosk--offline .kiosk-orb,
+.kiosk--connecting .kiosk-orb {
+  filter: grayscale(1);
+  opacity: 0.25;
+}
+
+.kiosk--listening .kiosk-orb {
+  opacity: 1;
+  animation: kiosk-breathe 1.6s ease-in-out infinite;
+}
+
+.kiosk--thinking .kiosk-orb {
+  opacity: 0.9;
+  background: conic-gradient(from 0deg, #6d5a37, #f3e3c3, var(--kiosk-accent), #6d5a37);
+  animation: kiosk-turn 1.2s linear infinite;
+}
+
+.kiosk--speaking .kiosk-orb {
+  opacity: 1;
+  animation: kiosk-pulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes kiosk-breathe {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes kiosk-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kiosk-pulse {
+  to {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiosk-orb {
+    animation: none !important;
+  }
+}
+
+.kiosk__error {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.6rem 1.2rem;
+  border-radius: 0.5rem;
+  background: #5a1e1e;
+  font-size: 1rem;
+}
+
+.kiosk__start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  border: 0;
+  background: rgba(18, 17, 16, 0.92);
+  color: var(--kiosk-ink);
+  font: inherit;
+  font-size: 3rem;
+  cursor: pointer;
+}
+
+.kiosk__start small {
+  font-size: 1.2rem;
+  color: var(--kiosk-muted);
+}

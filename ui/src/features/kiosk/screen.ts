@@ -1,0 +1,110 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * What the kiosk screen shows, driven by the voice agent's messages
+ * (voice_kiosk/agent/kiosk.py documents them).
+ */
+
+export type KioskState = "offline" | "connecting" | "idle" | "listening" | "thinking" | "speaking";
+
+export interface KioskCard {
+  number: number;
+  name: string;
+  price: number | null;
+  imageUrl: string | null;
+  sizes: string[];
+}
+
+export interface KioskScreen {
+  state: KioskState;
+  /** What the shopper said, once the kiosk has accepted it. */
+  heard: string | null;
+  progress: string | null;
+  /** What the kiosk said aloud. */
+  spoken: string | null;
+  cards: KioskCard[];
+  cartId: string | null;
+  /** Bumped after every reply, since any reply may have changed the cart. */
+  cartVersion: number;
+}
+
+export const initialScreen: KioskScreen = {
+  state: "offline",
+  heard: null,
+  progress: null,
+  spoken: null,
+  cards: [],
+  cartId: null,
+  cartVersion: 0,
+};
+
+type Message = Record<string, unknown>;
+
+const AGENT_STATES = new Set(["idle", "listening", "thinking", "speaking"]);
+
+export const cardsFrom = (products: unknown, images: unknown): KioskCard[] => {
+  if (!Array.isArray(products)) return [];
+  const imageByName = (images && typeof images === "object" ? images : {}) as Record<string, unknown>;
+  return products
+    .filter((product): product is Message => !!product && typeof product === "object")
+    .map((product, index) => {
+      const name = String(product.display_name ?? product.productName ?? "");
+      const price = product.price as { amount?: unknown } | null | undefined;
+      const attributes = (product.attributes ?? {}) as { sizes?: unknown };
+      const image = product.image_url ?? product.productUrl ?? imageByName[name];
+      return {
+        number: index + 1,
+        name,
+        price: typeof price?.amount === "number" ? price.amount : null,
+        imageUrl: typeof image === "string" && image ? image : null,
+        sizes: Array.isArray(attributes.sizes) ? attributes.sizes.map(String) : [],
+      };
+    })
+    .filter((card) => card.name);
+};
+
+export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen => {
+  switch (message.kind) {
+    case "state": {
+      const state = String(message.state);
+      return AGENT_STATES.has(state) ? { ...screen, state: state as KioskState } : screen;
+    }
+    case "heard":
+      // Speech the kiosk ignored, such as a conversation nearby, is not shown.
+      return message.accepted
+        ? { ...screen, heard: String(message.text ?? ""), spoken: null, progress: null }
+        : screen;
+    case "progress":
+      return { ...screen, progress: String(message.label ?? "") };
+    case "reply": {
+      const cards = cardsFrom(message.products, message.images);
+      return {
+        ...screen,
+        spoken: String(message.spoken ?? ""),
+        progress: null,
+        cards: cards.length ? cards : screen.cards,
+        cartVersion: screen.cartVersion + 1,
+      };
+    }
+    case "shopper": {
+      const cartId = message.cart_id ? String(message.cart_id) : null;
+      if (cartId === screen.cartId) return screen;
+      // A new shopper: nothing of the last one stays on screen.
+      return { ...initialScreen, state: screen.state, cartId, cartVersion: screen.cartVersion + 1 };
+    }
+    default:
+      return screen;
+  }
+};
+
+export const formatPrice = (amount: number): string =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+
+/** "Sizes 2 to 12" from ["2", "4", ..., "12"], or the list when it is short or not numeric. */
+export const sizeRange = (sizes: string[]): string => {
+  const real = sizes.filter((size) => size.toLowerCase() !== "onesize");
+  if (!real.length) return "";
+  if (real.length <= 3) return `Sizes ${real.join(", ")}`;
+  return `Sizes ${real[0]} to ${real[real.length - 1]}`;
+};

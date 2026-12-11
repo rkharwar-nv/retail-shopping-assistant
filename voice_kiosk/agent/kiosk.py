@@ -37,6 +37,7 @@ from pipecat.frames.frames import (
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 
+from .references import name_numbered_products
 from .shopping import ShoppingAssistant, Shopper
 from .spoken import written_sizes
 from .wake import strip_wake
@@ -132,6 +133,8 @@ class KioskConversation(FrameProcessor):
         self._assistant = assistant
         self._settings = settings or KioskSettings()
         self._shopper = Shopper()
+        # Names of the products on screen, in the order of their numbered cards.
+        self._shown: list[str] = []
         self._speaking = False
         self._heard_during_speech = False
         self._started_in_window = False
@@ -224,7 +227,7 @@ class KioskConversation(FrameProcessor):
 
         one_moment = self.create_task(self._say_after_first_moment(waiting))
         try:
-            query = written_sizes(query)
+            query = name_numbered_products(written_sizes(query), self._shown)
             reply = await self._assistant.ask(self._shopper, query, on_progress)
             spoken = await self._assistant.brief(reply, query) if reply.text else TROUBLE
         except Exception as error:  # noqa: BLE001 - the shopper hears an apology instead.
@@ -233,6 +236,9 @@ class KioskConversation(FrameProcessor):
         finally:
             await self.cancel_task(one_moment)
         if reply is not None:
+            shown = [str(p.get("display_name") or "") for p in reply.products if isinstance(p, dict)]
+            if any(shown):
+                self._shown = shown
             await self._tell(
                 {
                     "kind": "reply",
@@ -262,6 +268,7 @@ class KioskConversation(FrameProcessor):
 
     async def _new_shopper(self):
         self._shopper = Shopper()
+        self._shown = []
         await self._tell_shopper()
 
     async def _watch_idle(self):
@@ -281,6 +288,11 @@ class KioskConversation(FrameProcessor):
             if task is not None:
                 await self.cancel_task(task)
         self._answer_task = self._idle_task = None
+
+    async def screen_ready(self):
+        """Repeat what the screen needs, since messages sent before it was ready are lost."""
+        await self._tell_shopper()
+        await self._tell_state(self._state)
 
     async def _tell_shopper(self):
         await self._tell(

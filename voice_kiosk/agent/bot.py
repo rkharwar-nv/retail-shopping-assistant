@@ -84,18 +84,23 @@ async def bot(runner_args: RunnerArguments):
     assistant = ShoppingAssistant(SHOP_URL)
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120)) as session:
         stt, tts = speech_services(session)
+        conversation = KioskConversation(assistant)
         pipeline = Pipeline(
             [
                 transport.input(),
                 VADProcessor(vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=END_OF_SPEECH_SECONDS))),
                 stt,
-                KioskConversation(assistant),
+                conversation,
                 tts,
                 transport.output(),
             ]
         )
         # A kiosk waits for shoppers as long as it is switched on.
         task = PipelineTask(pipeline, idle_timeout_secs=None)
+
+        @task.rtvi.event_handler("on_client_ready")
+        async def on_client_ready(_rtvi):
+            await conversation.screen_ready()
 
         @transport.event_handler("on_client_disconnected")
         async def on_client_disconnected(_transport, _client):

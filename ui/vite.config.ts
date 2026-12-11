@@ -7,6 +7,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 const ORCHESTRATOR = process.env.ORCHESTRATOR_URL || "http://localhost:8009";
+const KIOSK_AGENT = process.env.KIOSK_AGENT_URL || "http://127.0.0.1:7860";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -30,6 +31,12 @@ export default defineConfig({
             proxyRes.headers["cache-control"] = "no-cache, no-transform";
           });
         },
+      },
+      // The voice kiosk's agent (voice_kiosk/agent): WebRTC signalling for /voice.
+      "/kiosk-agent": {
+        target: KIOSK_AGENT,
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/kiosk-agent/, ""),
       },
     },
   },
