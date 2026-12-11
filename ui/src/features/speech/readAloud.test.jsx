@@ -108,6 +108,22 @@ test("markdown, links and emoji are not read out", () => {
   );
 });
 
+test("a real numbered reply: no list numbers, and prices stay whole", () => {
+  const reply =
+    "Here are two summer dresses:\n\n" +
+    "1. **Wavy Embroidered Dress** — $69.99\n   - 100% cotton, maxi length. Sizes 2–12.\n\n" +
+    "2. **Ocean Breeze Maxi Dress** — $189.99\n   - Sleeveless, V-neck.\n\n" +
+    "Would you like more details?";
+  const text = spokenText(reply);
+  expect(text).toBe(
+    "Here are two summer dresses: Wavy Embroidered Dress — $69.99, 100% cotton, maxi length. Sizes 2–12. " +
+      "Ocean Breeze Maxi Dress — $189.99, Sleeveless, V-neck. Would you like more details?"
+  );
+  const chunks = speechChunks(text, 60);
+  expect(chunks.join(" ")).toBe(text);
+  chunks.forEach((chunk) => expect(chunk).not.toMatch(/\$\d+\.$/));
+});
+
 test("long text is split at sentence ends", () => {
   const sentence = "This sentence is about forty characters. ";
   const chunks = speechChunks(sentence.repeat(10), 100);

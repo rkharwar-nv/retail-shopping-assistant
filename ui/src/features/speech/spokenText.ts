@@ -9,7 +9,7 @@ export const spokenText = (markdown: string): string =>
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, " ")
-    .replace(/^[ \t]{0,3}(#{1,6}|>|[-*+]|\d+[.)])[ \t]+/gm, "")
+    .replace(/^[ \t]*(#{1,6}|>|[-*+]|\d+[.)])[ \t]+/gm, "")
     .replace(/[*_`~|]/g, "")
     .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "")
     .replace(/\s*\n+\s*/g, (gap) => (gap.includes("\n\n") ? ". " : ", "))
@@ -23,16 +23,16 @@ export const spokenText = (markdown: string): string =>
  * and short pieces let the shopper interrupt between sentences.
  */
 export const speechChunks = (text: string, maxLength = 200): string[] => {
-  const sentences = text.match(/[^.!?]+[.!?]*\s*/g) ?? [];
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
   const chunks: string[] = [];
   let current = "";
   for (const sentence of sentences) {
-    if (current && current.length + sentence.length > maxLength) {
-      chunks.push(current.trim());
+    if (current && current.length + sentence.length + 1 > maxLength) {
+      chunks.push(current);
       current = "";
     }
-    current += sentence;
+    current = current ? `${current} ${sentence}` : sentence;
   }
-  if (current.trim()) chunks.push(current.trim());
+  if (current) chunks.push(current);
   return chunks;
 };
