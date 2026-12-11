@@ -30,7 +30,7 @@ from .config import load_config
 from .media_perception import MEDIA_ONLY_QUERY
 from .runtime.identity import cart_user_id_for, create_request_identity
 from .runtime.runtime import DeepAgentsRuntime
-from .spoken_brief import MAX_REPLY_CHARS, SpokenBriefWriter
+from .spoken_brief import MAX_QUESTION_CHARS, MAX_REPLY_CHARS, SpokenBriefWriter
 
 # Configure logging
 logging.basicConfig(
@@ -353,12 +353,13 @@ class SpokenBriefRequest(BaseModel):
     """A finished reply, as shown on screen."""
 
     text: str = Field(..., max_length=MAX_REPLY_CHARS)
+    question: str = Field("", max_length=MAX_QUESTION_CHARS)
 
 
 @app.post("/speech/brief")
 async def speech_brief(request: SpokenBriefRequest):
     """A short spoken version of a reply for read-aloud; empty when it can't be written."""
-    return {"spoken": await spoken_brief_writer.write(request.text)}
+    return {"spoken": await spoken_brief_writer.write(request.text, request.question)}
 
 
 @app.get("/capabilities")

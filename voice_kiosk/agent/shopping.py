@@ -92,10 +92,12 @@ class ShoppingAssistant:
                     await on_progress(label)
         return reply
 
-    async def brief(self, reply: Reply) -> str:
+    async def brief(self, reply: Reply, question: str = "") -> str:
         """The short spoken version of a reply, or a short fallback if the server can't write one."""
         try:
-            response = await self._client.post("/speech/brief", json={"text": reply.text}, timeout=15.0)
+            response = await self._client.post(
+                "/speech/brief", json={"text": reply.text, "question": question}, timeout=15.0
+            )
             if response.status_code == 200:
                 spoken = response.json().get("spoken", "").strip()
                 if spoken:

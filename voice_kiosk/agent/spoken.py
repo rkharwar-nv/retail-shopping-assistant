@@ -26,6 +26,21 @@ NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight",
 FALLBACK_WORDS = 25
 
 
+SIZE_WORDS = {
+    word: str(number)
+    for number, word in enumerate(
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+        "fifteen sixteen seventeen eighteen nineteen twenty".split()
+    )
+}
+SPOKEN_SIZE = re.compile(rf"\b(sizes?\s+)({'|'.join(SIZE_WORDS)})\b", re.IGNORECASE)
+
+
+def written_sizes(text: str) -> str:
+    """'size four' as the shop writes it, 'size 4'. The recognizer spells small numbers out."""
+    return SPOKEN_SIZE.sub(lambda m: m.group(1) + SIZE_WORDS[m.group(2).lower()], text)
+
+
 def fallback_brief(text: str, product_count: int = 0) -> str:
     """Something short to say aloud: the opening sentence before any list, then a pointer
     to the screen instead of reading the list."""

@@ -38,6 +38,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 
 from .shopping import ShoppingAssistant, Shopper
+from .spoken import written_sizes
 from .wake import strip_wake
 
 GREETING = "Good day. How may I help you?"
@@ -223,8 +224,9 @@ class KioskConversation(FrameProcessor):
 
         one_moment = self.create_task(self._say_after_first_moment(waiting))
         try:
+            query = written_sizes(query)
             reply = await self._assistant.ask(self._shopper, query, on_progress)
-            spoken = await self._assistant.brief(reply) if reply.text else TROUBLE
+            spoken = await self._assistant.brief(reply, query) if reply.text else TROUBLE
         except Exception as error:  # noqa: BLE001 - the shopper hears an apology instead.
             logger.warning(f"shopping assistant failed: {type(error).__name__}: {error}")
             reply, spoken = None, TROUBLE

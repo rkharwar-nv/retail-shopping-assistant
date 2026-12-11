@@ -51,9 +51,32 @@ def test_the_reply_is_the_only_material() -> None:
 
     assert spoken == "Good evening. I have four summer dresses for you."
     call = completions.calls[0]
-    assert call["messages"][1] == {"role": "user", "content": REPLY}
+    assert call["messages"][1] == {"role": "user", "content": f"Your written reply:\n<reply>\n{REPLY}\n</reply>"}
     assert "Add nothing the reply does not say" in call["messages"][0]["content"]
+    assert "Never answer the reply" in call["messages"][0]["content"]
     assert call["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+
+
+def test_the_question_is_given_so_asked_for_facts_are_kept() -> None:
+    completions = FakeCompletions("It comes in sizes two to twelve.")
+    asyncio.run(_writer(completions).write(REPLY, "What sizes does it come in?"))
+
+    prompt = completions.calls[0]["messages"][1]["content"]
+    assert prompt.startswith("The shopper asked:\n<question>\nWhat sizes does it come in?\n</question>")
+    assert prompt.endswith(f"<reply>\n{REPLY}\n</reply>")
+
+
+def test_a_long_answer_is_cut_to_whole_sentences_keeping_the_question() -> None:
+    long_answer = (
+        "Here are four black dresses. "
+        + " ".join(f"Dress number {n} is lovely and costs $69.99 today." for n in range(1, 8))
+        + " Would you like details on any of these?"
+    )
+    spoken = asyncio.run(_writer(FakeCompletions(long_answer)).write(REPLY))
+
+    assert len(spoken.split()) <= 50
+    assert spoken.startswith("Here are four black dresses. Dress number 1")
+    assert spoken.endswith("Would you like details on any of these?")
 
 
 def test_a_failed_call_is_an_empty_answer() -> None:

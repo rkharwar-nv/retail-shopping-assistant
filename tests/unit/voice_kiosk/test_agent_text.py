@@ -7,7 +7,7 @@ pytest.importorskip("pipecat")
 
 from voice_kiosk.agent.kiosk import KioskSettings, WaitingWords, command_of  # noqa: E402
 from voice_kiosk.agent.shopping import Reply, parse_event, parse_events  # noqa: E402
-from voice_kiosk.agent.spoken import fallback_brief, first_sentences  # noqa: E402
+from voice_kiosk.agent.spoken import fallback_brief, first_sentences, written_sizes  # noqa: E402
 
 
 @pytest.mark.parametrize(
@@ -44,6 +44,19 @@ def test_fallback_brief_points_to_the_screen_instead_of_reading_the_list():
 
 def test_fallback_brief_without_products():
     assert fallback_brief("I couldn't find jackets. Want me to try coats?") == "I couldn't find jackets."
+
+
+@pytest.mark.parametrize(
+    "heard, sent",
+    [
+        ("Can you add size four to my cart?", "Can you add size 4 to my cart?"),
+        ("Do you have it in sizes Twelve?", "Do you have it in sizes 12?"),
+        ("I want four dresses in size ten.", "I want four dresses in size 10."),
+        ("Size fourteen, please.", "Size 14, please."),
+    ],
+)
+def test_written_sizes(heard, sent):
+    assert written_sizes(heard) == sent
 
 
 def test_first_sentences_is_cut_short():
