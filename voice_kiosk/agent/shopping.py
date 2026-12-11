@@ -7,6 +7,7 @@ import json
 import secrets
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 import httpx
@@ -31,24 +32,32 @@ class Reply:
     images: dict = field(default_factory=dict)
 
 
+def parse_event(line: str, reply: Reply) -> str | None:
+    """Add one /query/stream server-sent event to the reply. Returns a progress label, if it is one."""
+    if not line.startswith("data: ") or line == "data: [DONE]":
+        return None
+    try:
+        event = json.loads(line[len("data: "):])
+    except json.JSONDecodeError:
+        return None
+    kind, payload = event.get("type"), event.get("payload")
+    if kind == "content" and isinstance(payload, str):
+        reply.text += payload
+    elif kind == "products" and isinstance(payload, list):
+        reply.products = payload
+    elif kind == "images" and isinstance(payload, dict):
+        reply.images = payload
+    elif kind == "error":
+        reply.text = reply.text or "I'm sorry, something went wrong. Please ask me again."
+    elif kind == "progress" and isinstance(payload, dict) and payload.get("label"):
+        return str(payload["label"])
+    return None
+
+
 def parse_events(lines, reply: Reply) -> Reply:
-    """Fill a reply from the /query/stream server-sent events."""
+    """Fill a reply from all the /query/stream server-sent events."""
     for line in lines:
-        if not line.startswith("data: ") or line == "data: [DONE]":
-            continue
-        try:
-            event = json.loads(line[len("data: "):])
-        except json.JSONDecodeError:
-            continue
-        kind, payload = event.get("type"), event.get("payload")
-        if kind == "content" and isinstance(payload, str):
-            reply.text += payload
-        elif kind == "products" and isinstance(payload, list):
-            reply.products = payload
-        elif kind == "images" and isinstance(payload, dict):
-            reply.images = payload
-        elif kind == "error":
-            reply.text = reply.text or "I'm sorry, something went wrong. Please ask me again."
+        parse_event(line, reply)
     return reply
 
 
@@ -56,7 +65,14 @@ class ShoppingAssistant:
     def __init__(self, base_url: str, timeout_seconds: float = 90.0):
         self._client = httpx.AsyncClient(base_url=base_url, timeout=timeout_seconds)
 
-    async def ask(self, shopper: Shopper, query: str) -> Reply:
+    async def ask(
+        self,
+        shopper: Shopper,
+        query: str,
+        on_progress: Callable[[str], Awaitable[None]] | None = None,
+    ) -> Reply:
+        """The reply to a question. on_progress hears each step the assistant reports while it works,
+        such as "Searching the catalog"."""
         body = {
             "user_id": shopper.user_id,
             "session_id": shopper.session_id,
@@ -70,8 +86,11 @@ class ShoppingAssistant:
             "POST", "/query/stream", json=body, headers={"Accept": "text/event-stream"}
         ) as response:
             response.raise_for_status()
-            lines = [line async for line in response.aiter_lines()]
-        return parse_events(lines, reply)
+            async for line in response.aiter_lines():
+                label = parse_event(line, reply)
+                if label and on_progress is not None:
+                    await on_progress(label)
+        return reply
 
     async def brief(self, reply: Reply) -> str:
         """The short spoken version of a reply, or a short fallback if the server can't write one."""

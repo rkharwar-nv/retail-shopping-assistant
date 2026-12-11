@@ -5,8 +5,8 @@ import pytest
 
 pytest.importorskip("pipecat")
 
-from voice_kiosk.agent.kiosk import command_of  # noqa: E402
-from voice_kiosk.agent.shopping import Reply, parse_events  # noqa: E402
+from voice_kiosk.agent.kiosk import KioskSettings, WaitingWords, command_of  # noqa: E402
+from voice_kiosk.agent.shopping import Reply, parse_event, parse_events  # noqa: E402
 from voice_kiosk.agent.spoken import fallback_brief, first_sentences  # noqa: E402
 
 
@@ -48,6 +48,27 @@ def test_fallback_brief_without_products():
 
 def test_first_sentences_is_cut_short():
     assert first_sentences("word " * 100 + ".", max_words=5) == "word word word word word."
+
+
+def test_waiting_words_speak_the_progress_then_nearly_there():
+    waiting = WaitingWords(KioskSettings())
+    assert waiting.progress("Searching the catalog", now=0.2) is None
+    assert waiting.first_moment_over(now=1.5) == "Let me look through the collection."
+    assert waiting.progress("Writing your reply", now=6.0) == "Nearly there."
+    assert waiting.progress("Writing your reply", now=12.0) is None
+
+
+def test_waiting_words_stay_quiet_when_the_reply_is_written_soon_after():
+    waiting = WaitingWords(KioskSettings())
+    assert waiting.first_moment_over(now=1.5) == "One moment."
+    assert waiting.progress("Writing your reply", now=3.0) is None
+
+
+def test_parse_event_returns_progress_labels():
+    reply = Reply()
+    line = 'data: {"type": "progress", "payload": {"stage": "activity", "label": "Searching the catalog"}}'
+    assert parse_event(line, reply) == "Searching the catalog"
+    assert reply.text == ""
 
 
 def test_parse_events_collects_reply():

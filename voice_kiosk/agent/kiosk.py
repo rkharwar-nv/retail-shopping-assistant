@@ -12,6 +12,7 @@ spell the kiosk forgets the shopper and starts again with a new conversation and
 The screen is told what is happening with RTVI server messages:
     {"kind": "state", "state": "idle" | "listening" | "thinking" | "speaking"}
     {"kind": "heard", "text": ..., "accepted": bool}
+    {"kind": "progress", "label": "Searching the catalog"}
     {"kind": "reply", "text": ..., "spoken": ..., "products": [...], "images": {...}}
     {"kind": "shopper", "conversation_id": ..., "cart_id": ...}
 """
@@ -49,6 +50,24 @@ START_OVER = "Certainly. Let's begin afresh."
 GOODBYE = "Thank you for visiting. Goodbye."
 TROUBLE = "I'm sorry, I couldn't reach the shop just now. Please ask me again."
 
+# What the kiosk says for the assistant's progress labels (orchestrator/src/runtime/streaming.py).
+# Labels missing here are shown on screen but not spoken.
+SPOKEN_PROGRESS = {
+    "Searching the catalog": "Let me look through the collection.",
+    "Checking product details": "Let me check the details.",
+    "Looking back at earlier products": "Let me look back at what we saw.",
+    "Checking what the store carries": "Let me see what we carry.",
+    "Checking your cart": "Let me look at your bag.",
+    "Updating your cart": "Let me see to your bag.",
+    "Checking store policies": "Let me check our policy.",
+    "Checking availability": "Let me check what's in stock.",
+    "Checking current promotions": "Let me see what offers we have.",
+    "Checking the weather forecast": "Let me check the weather.",
+}
+WRITING_REPLY = "Writing your reply"
+NEARLY_THERE = "Nearly there."
+MAX_SPOKEN_PROGRESS = 2
+
 COMMANDS = {
     "stop": {"stop", "cancel", "never mind", "nevermind", "quiet", "be quiet", "that's all", "shush"},
     "start_over": {"start over", "start again", "reset", "new session", "clear", "begin again"},
@@ -62,6 +81,41 @@ class KioskSettings:
     follow_up_seconds: float = 10.0
     idle_reset_seconds: float = 90.0
     one_moment_after_seconds: float = 1.5
+    nearly_there_after_seconds: float = 4.0
+
+
+class WaitingWords:
+    """What to say while the shopper waits for an answer: at most two short lines.
+
+    Nothing for the first moment, in case the answer is quick. Then the latest progress
+    label in the kiosk's own words ("One moment." if there is none), and once the reply
+    is being written, "Nearly there." if the first line was said a while ago.
+    """
+
+    def __init__(self, settings: KioskSettings):
+        self._settings = settings
+        self._started = time.monotonic()
+        self._latest: str | None = None
+        self._said: list[tuple[float, str]] = []
+
+    def progress(self, label: str, now: float | None = None) -> str | None:
+        self._latest = label
+        now = time.monotonic() if now is None else now
+        if not self._said or len(self._said) >= MAX_SPOKEN_PROGRESS or label != WRITING_REPLY:
+            return None
+        if now - self._said[-1][0] < self._settings.nearly_there_after_seconds:
+            return None
+        return self._say(NEARLY_THERE, now)
+
+    def first_moment_over(self, now: float | None = None) -> str | None:
+        if self._said:
+            return None
+        line = SPOKEN_PROGRESS.get(self._latest or "", ONE_MOMENT)
+        return self._say(line, time.monotonic() if now is None else now)
+
+    def _say(self, line: str, now: float) -> str:
+        self._said.append((now, line))
+        return line
 
 
 def command_of(text: str) -> str | None:
@@ -159,9 +213,17 @@ class KioskConversation(FrameProcessor):
 
     async def _answer(self, query: str):
         await self._tell_state("thinking")
-        one_moment = self.create_task(self._say_one_moment())
+        waiting = WaitingWords(self._settings)
+
+        async def on_progress(label: str):
+            await self._tell({"kind": "progress", "label": label})
+            line = waiting.progress(label)
+            if line:
+                await self._say(line)
+
+        one_moment = self.create_task(self._say_after_first_moment(waiting))
         try:
-            reply = await self._assistant.ask(self._shopper, query)
+            reply = await self._assistant.ask(self._shopper, query, on_progress)
             spoken = await self._assistant.brief(reply) if reply.text else TROUBLE
         except Exception as error:  # noqa: BLE001 - the shopper hears an apology instead.
             logger.warning(f"shopping assistant failed: {type(error).__name__}: {error}")
@@ -181,9 +243,11 @@ class KioskConversation(FrameProcessor):
         self._last_activity = time.monotonic()
         await self._say(spoken)
 
-    async def _say_one_moment(self):
+    async def _say_after_first_moment(self, waiting: WaitingWords):
         await asyncio.sleep(self._settings.one_moment_after_seconds)
-        await self._say(ONE_MOMENT)
+        line = waiting.first_moment_over()
+        if line:
+            await self._say(line)
 
     async def _say(self, text: str):
         await self.push_frame(TTSSpeakFrame(text, append_to_context=False))
