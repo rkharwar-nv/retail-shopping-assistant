@@ -41,6 +41,27 @@ def written_sizes(text: str) -> str:
     return SPOKEN_SIZE.sub(lambda m: m.group(1) + SIZE_WORDS[m.group(2).lower()], text)
 
 
+PRICE = re.compile(r"\$(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{2}))?(?!\d)")
+NUMBER_RANGE = re.compile(r"(?<=\d)\s*[-–]\s*(?=\d)")
+
+
+def spoken_prices(text: str) -> str:
+    """'$69.99' as '69 dollars and 99 cents', and '3-5' as '3 to 5'.
+
+    ElevenLabs' fast models normalise text only on Enterprise plans; without it they
+    read '$1,249.50' as '1 pound 249.50'.
+    """
+
+    def price(match: re.Match) -> str:
+        dollars, cents = match.group(1), match.group(2)
+        words = f"{dollars} {'dollar' if dollars == '1' else 'dollars'}"
+        if cents and cents != "00":
+            words += f" and {int(cents)} {'cent' if cents == '01' else 'cents'}"
+        return words
+
+    return NUMBER_RANGE.sub(" to ", PRICE.sub(price, text))
+
+
 def fallback_brief(text: str, product_count: int = 0) -> str:
     """Something short to say aloud: the opening sentence before any list, then a pointer
     to the screen instead of reading the list."""

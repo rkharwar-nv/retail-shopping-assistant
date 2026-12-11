@@ -8,13 +8,23 @@ from collections.abc import AsyncGenerator
 import aiohttp
 from loguru import logger
 from pipecat.frames.frames import ErrorFrame, Frame, TranscriptionFrame, TTSStoppedFrame
+from pipecat.services.elevenlabs.stt import ElevenLabsSTTService, ElevenLabsSTTSettings
+from pipecat.services.elevenlabs.tts import ElevenLabsTTSService, ElevenLabsTTSSettings
 from pipecat.services.settings import STTSettings, TTSSettings
 from pipecat.services.stt_service import SegmentedSTTService
 from pipecat.services.tts_service import TTSService
+from pipecat.transcriptions.language import Language
 from pipecat.utils.time import time_now_iso8601
+
+from voice_kiosk.agent.spoken import spoken_prices
 
 ASR_SAMPLE_RATE = 16000
 TTS_SAMPLE_RATE = 22050
+ELEVENLABS_TTS_MODEL = "eleven_flash_v2_5"
+ELEVENLABS_STT_MODEL = "scribe_v2"
+# Daniel: a steady, formal stock voice.
+ELEVENLABS_VOICE = "onwK4e9ZLuTAKqWW03F9"
+WAKE_NAME = "Avi"
 
 
 class KioskSTTService(SegmentedSTTService):
@@ -96,3 +106,29 @@ class KioskTTSService(TTSService):
             yield ErrorFrame(error=f"speech server /tts: {error}")
         finally:
             await self.stop_ttfb_metrics()
+
+
+def elevenlabs_stt(*, api_key: str, session: aiohttp.ClientSession, model: str = ELEVENLABS_STT_MODEL):
+    """ElevenLabs Scribe, listening for the wake name. Sound tags such as '(laughter)' are
+    left out, since they would come before 'Hey Avi' and hide it from the wake check."""
+    return ElevenLabsSTTService(
+        api_key=api_key,
+        aiohttp_session=session,
+        settings=ElevenLabsSTTSettings(
+            model=model, language=Language.EN, keyterms=[WAKE_NAME], tag_audio_events=False
+        ),
+    )
+
+
+class KioskElevenLabsTTSService(ElevenLabsTTSService):
+    """ElevenLabs, with prices written out in words it reads correctly."""
+
+    async def run_tts(self, text: str, context_id: str) -> AsyncGenerator[Frame | None, None]:
+        async for frame in super().run_tts(spoken_prices(text), context_id):
+            yield frame
+
+
+def elevenlabs_tts(*, api_key: str, voice: str = ELEVENLABS_VOICE, model: str = ELEVENLABS_TTS_MODEL):
+    return KioskElevenLabsTTSService(
+        api_key=api_key, settings=ElevenLabsTTSSettings(model=model, voice=voice)
+    )

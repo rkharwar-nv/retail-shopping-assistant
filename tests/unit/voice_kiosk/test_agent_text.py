@@ -7,7 +7,12 @@ pytest.importorskip("pipecat")
 
 from voice_kiosk.agent.kiosk import KioskSettings, WaitingWords, command_of  # noqa: E402
 from voice_kiosk.agent.shopping import Reply, parse_event, parse_events  # noqa: E402
-from voice_kiosk.agent.spoken import fallback_brief, first_sentences, written_sizes  # noqa: E402
+from voice_kiosk.agent.spoken import (  # noqa: E402
+    fallback_brief,
+    first_sentences,
+    spoken_prices,
+    written_sizes,
+)
 
 
 @pytest.mark.parametrize(
@@ -98,3 +103,18 @@ def test_parse_events_collects_reply():
     assert reply.text == "I found a dress."
     assert reply.products == [{"product_id": "dress-1"}]
     assert reply.images == {"Red Wrap Dress": "https://x/1.jpg"}
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        ("It is $69.99.", "It is 69 dollars and 99 cents."),
+        ("Your total is $1,249.50.", "Your total is 1,249 dollars and 50 cents."),
+        ("The belt is $45 or $45.00.", "The belt is 45 dollars or 45 dollars."),
+        ("Only $1.01", "Only 1 dollar and 1 cent"),
+        ("Ships in 3-5 days, sizes 2–12.", "Ships in 3 to 5 days, sizes 2 to 12."),
+        ("Size 4, no price.", "Size 4, no price."),
+    ],
+)
+def test_prices_are_written_out_for_elevenlabs(written, spoken):
+    assert spoken_prices(written) == spoken

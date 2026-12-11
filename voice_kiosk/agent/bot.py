@@ -9,11 +9,16 @@ Settings (environment variables, all optional):
     KIOSK_SPEECH_URL   speech server, default http://127.0.0.1:7998
     KIOSK_SHOP_URL     shopping assistant orchestrator, default http://127.0.0.1:8009
     KIOSK_VOICE        Magpie voice, default John
+    ELEVENLABS_API_KEY when set, ElevenLabs hears and speaks instead of the speech server
+    KIOSK_ELEVENLABS_VOICE      ElevenLabs voice ID, default Daniel
+    KIOSK_ELEVENLABS_TTS_MODEL  default eleven_flash_v2_5
+    KIOSK_ELEVENLABS_STT_MODEL  default scribe_v2
 """
 
 import os
 
 import aiohttp
+from loguru import logger
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
 from pipecat.pipeline.pipeline import Pipeline
@@ -26,13 +31,46 @@ from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 
 from voice_kiosk.agent.kiosk import KioskConversation
 from voice_kiosk.agent.shopping import ShoppingAssistant
-from voice_kiosk.agent.speech import KioskSTTService, KioskTTSService
+from voice_kiosk.agent.speech import (
+    ELEVENLABS_STT_MODEL,
+    ELEVENLABS_TTS_MODEL,
+    ELEVENLABS_VOICE,
+    KioskSTTService,
+    KioskTTSService,
+    elevenlabs_stt,
+    elevenlabs_tts,
+)
 
 SPEECH_URL = os.environ.get("KIOSK_SPEECH_URL", "http://127.0.0.1:7998")
 SHOP_URL = os.environ.get("KIOSK_SHOP_URL", "http://127.0.0.1:8009")
 VOICE = os.environ.get("KIOSK_VOICE", "John")
-# Parakeet transcribes whole utterances, so wait for a short pause before sending one.
+ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+# Both recognizers transcribe whole utterances, so wait for a short pause before sending one.
 END_OF_SPEECH_SECONDS = 0.6
+
+
+def speech_services(session: aiohttp.ClientSession):
+    """The (hearing, speaking) pair: ElevenLabs when it has a key, else the speech server."""
+    if ELEVENLABS_API_KEY:
+        logger.info("Speech: ElevenLabs")
+        env = os.environ.get
+        return (
+            elevenlabs_stt(
+                api_key=ELEVENLABS_API_KEY,
+                session=session,
+                model=env("KIOSK_ELEVENLABS_STT_MODEL", ELEVENLABS_STT_MODEL),
+            ),
+            elevenlabs_tts(
+                api_key=ELEVENLABS_API_KEY,
+                voice=env("KIOSK_ELEVENLABS_VOICE", ELEVENLABS_VOICE),
+                model=env("KIOSK_ELEVENLABS_TTS_MODEL", ELEVENLABS_TTS_MODEL),
+            ),
+        )
+    logger.info(f"Speech: speech server at {SPEECH_URL}")
+    return (
+        KioskSTTService(base_url=SPEECH_URL, session=session),
+        KioskTTSService(base_url=SPEECH_URL, session=session, voice=VOICE),
+    )
 
 
 async def bot(runner_args: RunnerArguments):
@@ -45,13 +83,14 @@ async def bot(runner_args: RunnerArguments):
     )
     assistant = ShoppingAssistant(SHOP_URL)
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120)) as session:
+        stt, tts = speech_services(session)
         pipeline = Pipeline(
             [
                 transport.input(),
                 VADProcessor(vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=END_OF_SPEECH_SECONDS))),
-                KioskSTTService(base_url=SPEECH_URL, session=session),
+                stt,
                 KioskConversation(assistant),
-                KioskTTSService(base_url=SPEECH_URL, session=session, voice=VOICE),
+                tts,
                 transport.output(),
             ]
         )
