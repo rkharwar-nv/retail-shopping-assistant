@@ -1,0 +1,179 @@
+# Voice kiosk (optional)
+
+An in-store kiosk with a screen, a microphone and a speaker, and no keyboard or touch. The
+shopper says "Hey Avi", then talks to the shopping assistant. Products appear as numbered
+cards, so "add number two in size 4" works. Replies are spoken and captioned, the bag is shown,
+and the kiosk starts afresh for the next shopper after 90 seconds of quiet or "start over".
+
+## How it fits together
+
+```
+ kiosk browser (/voice page)
+    │  microphone up, voice down: WebRTC, relayed through TURN over TCP 3478
+    ▼
+ voice agent  voice_kiosk/agent          127.0.0.1:7860   (Pipecat)
+    │  hearing and speaking: ElevenLabs when ELEVENLABS_API_KEY is set, otherwise ──►  speech server
+    │                                                                                voice_kiosk/speech_server
+    │                                                                                127.0.0.1:7998 (GPU)
+    ▼
+ shopping assistant orchestrator          127.0.0.1:8009   (/query/stream, /speech/brief)
+```
+
+| Part | Where | Needed |
+| --- | --- | --- |
+| Shopping assistant (Docker Compose) | this repository | yes |
+| Voice agent | `voice_kiosk/agent`, Python 3.12 venv | yes |
+| TURN relay | `coturn/coturn:4.6.3` container | yes, unless browser and agent share a network |
+| Kiosk page | `/voice` on the UI dev server (port 3001) | yes |
+| ElevenLabs | cloud, key in `ELEVENLABS_API_KEY` | one of these two |
+| Speech server (Parakeet + Magpie) | `voice_kiosk/speech_server`, NVIDIA GPU, ~6.5 GB | one of these two |
+
+Everything below runs on **one machine**, for example the GPU machine that also runs WearAct.
+Run the commands from the repository root.
+
+## 1. Shopping assistant
+
+Follow the [Quick start](../README.md#quick-start), then check it answers:
+
+```bash
+curl -s localhost:8009/health        # 200
+curl -s localhost:8010/ready         # catalog: 503 until the index is built
+```
+
+The kiosk also uses `/speech/brief`, which is on this branch's orchestrator; rebuild it after
+switching branches. **Source your model profile first**, or the orchestrator exits with
+"Missing model endpoint environment variables":
+
+```bash
+set -a && . ./.env && set +a       # or the profile you deploy with
+docker compose build orchestrator && docker compose up -d --no-deps orchestrator
+curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8009/speech/brief \
+  -H 'content-type: application/json' -d '{"text":"Here are two dresses."}'   # 200
+```
+
+## 2. Hearing and speaking
+
+Pick one, or both: with a key set the agent uses ElevenLabs, otherwise the speech server.
+
+**ElevenLabs.** Put the key in a file outside the repository, readable only by you:
+
+```bash
+install -m 600 /dev/null ~/.env.elevenlabs
+echo 'export ELEVEN_LABS=<your key>' >> ~/.env.elevenlabs
+```
+
+Scribe v2 hears (with "Avi" as a key term) and Flash v2.5 speaks, first audio in about 0.2 s.
+Prices are written out ("69 dollars and 99 cents") before they are spoken, because Flash reads
+"$1,249.50" as "1 pound 249.50" without Enterprise text normalisation. A Starter plan's 65,910
+characters a month is about 260 spoken replies.
+
+**Speech server on an NVIDIA GPU.** Follow [speech_server/README.md](speech_server/README.md),
+then `curl -s localhost:7998/health`. If it runs on another machine, forward the port:
+`ssh -f -N -L 127.0.0.1:7998:127.0.0.1:7998 <gpu-host>`.
+
+## 3. TURN relay
+
+The browser and the agent exchange audio over WebRTC. A TURN relay on TCP 3478 lets that work
+through an SSH port forward and most firewalls. Make a secret once, then start the relay:
+
+```bash
+mkdir -p .local-run/turn && umask 077
+[ -s .local-run/turn/secret ] || openssl rand -hex 24 > .local-run/turn/secret
+RELAY_IP=$(hostname -I | awk '{print $1}')
+docker run -d --name kiosk-turn --restart unless-stopped --network host coturn/coturn:4.6.3 \
+  -n --listening-ip=127.0.0.1 --listening-port=3478 \
+  --relay-ip="$RELAY_IP" --external-ip="$RELAY_IP" \
+  --min-port=49160 --max-port=49200 \
+  --lt-cred-mech --user="kiosk:$(cat .local-run/turn/secret)" --realm=kiosk \
+  --fingerprint --no-cli --no-tls --no-dtls --allow-loopback-peers --log-file=stdout
+docker logs kiosk-turn 2>&1 | tail -3
+```
+
+`.local-run/` is ignored by git; never commit the secret.
+
+## 4. Voice agent
+
+```bash
+uv venv --python 3.12 .local-run/voice-venv
+uv pip install --python .local-run/voice-venv/bin/python -r voice_kiosk/agent/requirements.txt
+```
+
+Start it (and again after any change to `voice_kiosk/agent`):
+
+```bash
+S=$(cat .local-run/turn/secret)
+export PIPECAT_ICE_SERVERS="{\"urls\": \"turn:127.0.0.1:3478?transport=tcp\", \"username\": \"kiosk\", \"credential\": \"$S\"}"
+[ -f ~/.env.elevenlabs ] && export ELEVENLABS_API_KEY="$(. ~/.env.elevenlabs; echo "$ELEVEN_LABS")"
+pkill -f '^.local-run/voice-venv/bin/python -m voice_kiosk.agent.bot'; sleep 2
+nohup .local-run/voice-venv/bin/python -m voice_kiosk.agent.bot -t webrtc --host 127.0.0.1 --port 7860 \
+  > .local-run/kiosk-agent.log 2>&1 < /dev/null &
+unset PIPECAT_ICE_SERVERS ELEVENLABS_API_KEY
+sleep 8; grep -a 'Speech:' .local-run/kiosk-agent.log   # "Speech: ElevenLabs" or "Speech: speech server at ..."
+```
+
+Settings, all optional: `KIOSK_SHOP_URL` (default `http://127.0.0.1:8009`), `KIOSK_SPEECH_URL`
+(`http://127.0.0.1:7998`), `KIOSK_VOICE` (Magpie voice, `John`), `KIOSK_ELEVENLABS_VOICE`
+(voice ID, Daniel), `KIOSK_ELEVENLABS_TTS_MODEL`, `KIOSK_ELEVENLABS_STT_MODEL`.
+
+## 5. Kiosk page
+
+The `/voice` page is served by the UI's development server, which forwards `/api` to the
+orchestrator and `/kiosk-agent` to the agent:
+
+```bash
+cd ui
+npm ci
+[ -e public/images ] || cp -r ../shared/images public/images   # product photos; ignored by git
+PORT=3001 setsid nohup npx vite --host 127.0.0.1 > ../.local-run/kiosk-ui.log 2>&1 < /dev/null &
+cd ..
+curl -s -o /dev/null -w '%{http_code}\n' localhost:3001/voice                                   # 200
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'content-type: application/json' -d '{}' \
+  localhost:3001/kiosk-agent/start                                                              # 200
+```
+
+## 6. Open it from your laptop
+
+Forward **both** the page and the TURN relay. Without 3478 the page loads but never connects:
+
+```bash
+ssh -L 3000:127.0.0.1:3000 -L 3001:127.0.0.1:3001 -L 3478:127.0.0.1:3478 <machine>
+```
+
+Open http://localhost:3001/voice, click **Start kiosk** once (it allows the microphone and the
+kiosk's voice), and say "Hey Avi, do you have any black dresses?". Then "tell me about number
+two", "add number two in size 4", "start over".
+
+A real kiosk browser starts without the click: open `/voice?autostart=1` in Chrome started with
+`--kiosk --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required`.
+
+## Day to day
+
+| Task | Command |
+| --- | --- |
+| Check everything | `curl -s localhost:8009/health; curl -s localhost:3001/voice -o /dev/null -w '%{http_code}\n'; docker ps --filter name=kiosk-turn --format '{{.Status}}'; grep -a 'Speech:' .local-run/kiosk-agent.log` |
+| Restart the agent | the block in step 4 |
+| Agent log | `grep -a -E 'Transcription|heard|Generating TTS|ignored|ERROR' .local-run/kiosk-agent.log` |
+| Stop the agent | `pkill -f '^.local-run/voice-venv/bin/python -m voice_kiosk.agent.bot'` |
+| Stop the page | `pkill -f 'vite --host 127.0.0.1'` |
+| Stop the relay | `docker rm -f kiosk-turn` |
+| Tests | `.local-run/voice-venv/bin/python -m pytest -q -p no:cacheprovider -c /dev/null --rootdir . tests/unit/voice_kiosk` and `cd ui && npx vitest run src/features/kiosk` |
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| Page loads, orb stays grey, "Reconnecting" | TURN not reachable from the browser: forward 3478 (step 6); check `docker ps` shows `kiosk-turn`. The agent log shows `ICE connection state is checking` then `Peer connection lost` |
+| "Cannot reach the voice agent" | The agent is not running on 7860, or the dev server is not on 3001 |
+| Connected, but nothing is heard | No "Hey Avi": the kiosk ignores speech without it, except for 10 s after it finishes speaking |
+| "I couldn't reach the shop just now" | Orchestrator down or not rebuilt from this branch (`/speech/brief` 404) |
+| Replies read whole product lists | Orchestrator not rebuilt from this branch; the spoken brief is written there |
+| Speech server first audio over 1.5 s | WearAct is generating video on the same GPU; use ElevenLabs, or see speech_server/README.md |
+
+## Not done yet
+
+- `/voice` is not on port 3000: the agent is not a Compose service, and nginx does not forward
+  `/kiosk-agent`. Until then use the dev server on 3001.
+- Running WearAct, the speech server and the assistant on one machine has not been tested as
+  a whole. WearAct listens on `0.0.0.0:7997`, so on the same machine the try-on SSH tunnel should
+  not be needed; check with `curl -s localhost:7997/health` and see
+  [virtual_try_on/README.md](../virtual_try_on/README.md).
