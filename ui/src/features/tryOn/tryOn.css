@@ -1,0 +1,182 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* Entry points on the chat's product cards. */
+:has(> .try-on-card-button) {
+  position: relative;
+}
+
+.try-on-card-button {
+  background: rgba(23, 23, 23, 0.72);
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  position: absolute;
+  right: 8px;
+  top: 8px;
+}
+
+.try-on-card-button:hover {
+  background: var(--primary);
+}
+
+.try-on-all-button {
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-top: 12px;
+  padding: 6px 14px;
+}
+
+.try-on {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  position: fixed;
+  z-index: 1300;
+}
+
+.try-on__card {
+  background: var(--panel);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 96vh;
+  max-width: 820px;
+  overflow: auto;
+  padding: 16px 20px;
+  width: 96vw;
+}
+
+.try-on__header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.try-on__header h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.try-on__close {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.try-on__views {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.try-on__views figure {
+  margin: 0;
+}
+
+/* Both sides are mirrored so they move like a mirror together. */
+.try-on__views video,
+.try-on__views img,
+.try-on__placeholder {
+  aspect-ratio: 480 / 832;
+  background: var(--surface);
+  border-radius: 8px;
+  max-height: 58vh;
+  object-fit: cover;
+  transform: scaleX(-1);
+  width: 100%;
+}
+
+.try-on__placeholder {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  justify-content: center;
+  transform: none;
+}
+
+.try-on__views figcaption {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.try-on__status {
+  color: var(--ink);
+  font-size: 0.9rem;
+  margin: 0;
+  min-height: 1.3em;
+}
+
+.try-on__rack {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.try-on__rack > button,
+.try-on__controls button {
+  background: var(--panel-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 6px 10px;
+}
+
+.try-on__rack-items {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.try-on__rack-items button {
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  flex: 0 0 auto;
+  padding: 0;
+}
+
+.try-on__rack-items button.is-selected {
+  border-color: var(--primary);
+}
+
+.try-on__rack-items img {
+  border-radius: 4px;
+  display: block;
+  height: 64px;
+  object-fit: cover;
+  width: 48px;
+}
+
+.try-on__controls {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.try-on__controls .try-on__primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}

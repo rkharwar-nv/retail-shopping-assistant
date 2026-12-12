@@ -93,3 +93,7 @@ docs/reports/
 # Conversations copied out of the database before it was reset. They left the
 # database; they should not arrive in the repository instead.
 debug_archive/
+
+# Virtual try-on tunnel: local settings and runtime files
+virtual_try_on/tunnel.env
+virtual_try_on/.tunnel.*

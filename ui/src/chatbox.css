@@ -533,6 +533,13 @@ html {
   width: 100%;
 }
 
+.product-result-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .product-result-toggle {
   background: none;
   border: 1px solid var(--line);

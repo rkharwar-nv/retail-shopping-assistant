@@ -61,6 +61,7 @@ Run it on NVIDIA-hosted endpoints with no local GPU, or serve the models yoursel
 - **Durable conversation turns** — a turn's outcome and the products it showed survive a restart
 - **Optional content safety and topic control** — separate guard models, off by default; `GUARDRAILS_AVAILABLE=true` deploys them
 - **Optional weather-aware styling** — a destination's forecast shapes the suggestions; off by default, see [Weather Tool](docs/DEPLOYMENT.md#weather-tool)
+- **Optional live virtual try-on** — shoppers see themselves on camera wearing the clothing the assistant shows; needs a separate GPU machine running WearAct, see [Virtual try-on](virtual_try_on/README.md)
 - **SSE response streaming** — products, images, text, and metrics as discrete events
 - **Per-turn observability** — which skill ran, what the model was told, and why a tool was refused
 

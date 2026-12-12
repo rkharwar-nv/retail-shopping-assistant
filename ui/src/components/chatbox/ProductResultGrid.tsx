@@ -6,6 +6,7 @@
 import React, { useState } from "react";
 import { ChatMessageProps, ImageContent, ImageRowContent } from "../../types";
 import { isFashionMode } from "../../config/config";
+import { TryOnAllButton, TryOnCardButton } from "../../features/tryOn";
 
 // A search can return 36 products; the full set stays one click away here and
 // in the left panel's recent results.
@@ -63,19 +64,23 @@ const ProductResultGrid = React.forwardRef<HTMLDivElement, ProductResultGridProp
                   </span>
                 )}
               </button>
+              <TryOnCardButton product={image} products={images} />
             </div>
           ))}
         </div>
-        {hiddenCount > 0 && (
-          <button
-            type="button"
-            className="product-result-toggle"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded ? "Show fewer" : `Show all ${images.length}`}
-          </button>
-        )}
+        <div className="product-result-actions">
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              className="product-result-toggle"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? "Show fewer" : `Show all ${images.length}`}
+            </button>
+          )}
+          <TryOnAllButton products={images} />
+        </div>
       </div>
     );
   }
