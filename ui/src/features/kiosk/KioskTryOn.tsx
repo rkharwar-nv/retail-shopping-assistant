@@ -49,13 +49,14 @@ const KioskTryOn: React.FC<KioskTryOnProps> = ({ rack, onCycle, children }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const wearing = useMemo(() => tryOnLookOf(look), [look?.key]);
   const live = useLiveTryOn(wearing);
+  const changing = Boolean(live.resultUrl && look && live.resultKey !== look.key);
 
   // Counted from when the look is actually on, so a slow change still gets its full turn.
   useEffect(() => {
-    if (!rack.cycling || live.status !== "streaming") return;
+    if (!rack.cycling || live.status !== "streaming" || changing) return;
     const timer = window.setTimeout(onCycle, TRY_ON.autoCycleSeconds * 1000);
     return () => window.clearTimeout(timer);
-  }, [rack.cycling, rack.index, live.status, onCycle]);
+  }, [rack.cycling, rack.index, live.status, changing, onCycle]);
 
   const status = live.notice || STATUS_TEXT[live.status] || "";
 
@@ -65,7 +66,20 @@ const KioskTryOn: React.FC<KioskTryOnProps> = ({ rack, onCycle, children }) => {
         <>
           {/* The frame, blurred, fills whatever of the box its shape leaves, without cropping the outfit. */}
           <img className="kiosk-mirror__backdrop" src={live.resultUrl} alt="" aria-hidden="true" />
-          <img className="kiosk-mirror__result" src={live.resultUrl} alt={`You wearing the ${look ? look.worn.map((p) => p.name).join(" and the ") : "outfit"}`} />
+          <img
+            className={`kiosk-mirror__result${changing ? " kiosk-mirror__result--old" : ""}`}
+            src={live.resultUrl}
+            alt={changing ? "" : `You wearing the ${look ? look.worn.map((p) => p.name).join(" and the ") : "outfit"}`}
+          />
+          {/* The last look stays until the next is on, so the label never names what isn't worn. */}
+          {changing && look && (
+            <div className="kiosk-mirror__changing">
+              <div className="kiosk-mirror__photos">
+                {look.worn.map((piece) => <img key={piece.key} src={piece.imageUrl} alt="" />)}
+              </div>
+              <p>{live.notice || "Changing outfit…"}</p>
+            </div>
+          )}
         </>
       ) : (
         <div className="kiosk-mirror__waiting">
@@ -81,7 +95,7 @@ const KioskTryOn: React.FC<KioskTryOnProps> = ({ rack, onCycle, children }) => {
         <div className="kiosk-mirror__wearing">
           <span className="kiosk-mirror__number">{look.number}</span>
           <span>{look.worn.map((piece) => piece.name).join(" + ")}</span>
-          {live.resultUrl && status && <small>{status}</small>}
+          {live.resultUrl && !changing && status && <small>{status}</small>}
         </div>
       )}
       {children}

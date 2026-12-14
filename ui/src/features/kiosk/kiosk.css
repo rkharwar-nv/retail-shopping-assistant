@@ -352,6 +352,28 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transition: filter 0.3s, opacity 0.3s;
+}
+
+.kiosk-mirror__result--old {
+  filter: blur(6px) grayscale(0.6);
+  opacity: 0.45;
+}
+
+.kiosk-mirror__changing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 5rem 0 9rem;
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  font-weight: 300;
+}
+
+.kiosk-mirror__changing p {
+  margin: 0;
 }
 
 .kiosk-mirror__camera {

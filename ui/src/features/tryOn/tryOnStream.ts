@@ -54,6 +54,8 @@ export class TryOnStream {
   private receivedFrames = 0;
   /** A garment asked for while the server was still starting or switching. */
   private changePending = false;
+  private asked: GarmentRequest | null = null;
+  private worn: GarmentRequest | null = null;
 
   constructor(
     url: string,
@@ -75,6 +77,14 @@ export class TryOnStream {
 
   get currentStatus(): TryOnStatus {
     return this.status;
+  }
+
+  /**
+   * The garment in the frames arriving now. Until the server confirms a change, they are
+   * still of the one before; it drains those before it confirms.
+   */
+  get wearing(): GarmentRequest | null {
+    return this.worn;
   }
 
   /** True when a camera frame can be sent now; frames are skipped otherwise. */
@@ -141,6 +151,7 @@ export class TryOnStream {
         this.sendJson(this.sessionMessage("start"));
         break;
       case "started":
+        this.worn = this.asked;
         this.setStatus("streaming");
         if (this.changePending) this.sendChange();
         break;
@@ -164,6 +175,7 @@ export class TryOnStream {
   }
 
   private sessionMessage(type: "start" | "change_garment"): Record<string, unknown> {
+    this.asked = this.garment;
     return {
       type,
       prompt: this.garment.prompt,

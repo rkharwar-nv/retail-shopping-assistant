@@ -124,6 +124,20 @@ test("Changing garment pauses frames until the server restarts with the new garm
   expect(statuses.slice(-2)).toEqual(["switching", "streaming"]);
 });
 
+test("Frames still of the old garment are known as such until the server confirms the change", () => {
+  const { socket, stream } = streaming();
+  expect(stream.wearing).toBe(garment);
+  const next = { prompt: "the blouse in [image1]", refImage: "data:image/jpeg;base64,BBBB" };
+  stream.changeGarment(next);
+  expect(stream.wearing).toBe(garment);
+
+  socket.server({ type: "garment_change_rejected", message: "Previous garment is still draining." });
+  expect(stream.wearing).toBe(garment);
+  stream.changeGarment(next);
+  socket.server({ type: "started" });
+  expect(stream.wearing).toBe(next);
+});
+
 test("A garment asked for mid-switch is sent once the server is streaming again, latest first", () => {
   const { socket, stream } = streaming();
   const second = { prompt: "second", refImage: "data:image/jpeg;base64,BBBB" };

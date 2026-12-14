@@ -14,7 +14,7 @@ import { closeCamera, grabFrame, openCamera } from "../tryOn/camera";
 import { frameSizeFor, parseFrameSetting, TRY_ON, tryOnSocketUrl, type FrameSize } from "../tryOn/config";
 import { KIOSK } from "./config";
 import { lookRequest, type TryOnLook } from "../tryOn/outfit";
-import { TryOnStream, type TryOnStatus } from "../tryOn/tryOnStream";
+import { TryOnStream, type GarmentRequest, type TryOnStatus } from "../tryOn/tryOnStream";
 
 /**
  * The frame for this session, fixed until it ends: WearAct refuses a garment change that
@@ -35,6 +35,8 @@ export interface LiveTryOn {
   status: TryOnStatus;
   notice: string;
   resultUrl: string | null;
+  /** The look in `resultUrl`, which lags the one asked for while it changes. */
+  resultKey: string | null;
   videoRef: React.RefObject<HTMLVideoElement | null>;
 }
 
@@ -42,24 +44,32 @@ export const useLiveTryOn = (garment: TryOnLook | null): LiveTryOn => {
   const [status, setStatus] = useState<TryOnStatus>("connecting");
   const [notice, setNotice] = useState("");
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultKey, setResultKey] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<TryOnStream | null>(null);
   const garmentRef = useRef(garment);
   /** The garment the session was last asked to wear. */
   const sentKeyRef = useRef<string | null>(null);
+  const lookOfRequest = useRef(new WeakMap<GarmentRequest, string>());
+
+  const requestFor = useCallback(async (look: TryOnLook) => {
+    const request = await lookRequest(look);
+    lookOfRequest.current.set(request, look.key);
+    return request;
+  }, []);
 
   const followGarment = useCallback(() => {
     const stream = streamRef.current;
     const wanted = garmentRef.current;
     if (!stream || !wanted || sentKeyRef.current === wanted.key) return;
     sentKeyRef.current = wanted.key;
-    lookRequest(wanted)
+    requestFor(wanted)
       .then((request) => {
         // A later garment may have been asked for while this photo loaded; it sends itself.
         if (garmentRef.current?.key === wanted.key) stream.changeGarment(request);
       })
       .catch((error) => setNotice(error instanceof Error ? error.message : String(error)));
-  }, []);
+  }, [requestFor]);
 
   useEffect(() => {
     garmentRef.current = garment;
@@ -80,6 +90,8 @@ export const useLiveTryOn = (garment: TryOnLook | null): LiveTryOn => {
       if (shownUrl) URL.revokeObjectURL(shownUrl);
       shownUrl = url;
       setResultUrl(url);
+      const worn = stream?.wearing;
+      setResultKey(worn ? lookOfRequest.current.get(worn) ?? null : null);
     };
 
     void (async () => {
@@ -92,7 +104,7 @@ export const useLiveTryOn = (garment: TryOnLook | null): LiveTryOn => {
         }
         const first = garmentRef.current;
         if (!first) return;
-        const request = await lookRequest(first);
+        const request = await requestFor(first);
         if (ended) return;
         const size = chooseFrame(video?.parentElement ?? null);
         stream = new TryOnStream(
@@ -125,7 +137,7 @@ export const useLiveTryOn = (garment: TryOnLook | null): LiveTryOn => {
       if (video) video.srcObject = null;
       if (shownUrl) URL.revokeObjectURL(shownUrl);
     };
-  }, [followGarment]);
+  }, [followGarment, requestFor]);
 
-  return { status, notice, resultUrl, videoRef };
+  return { status, notice, resultUrl, resultKey, videoRef };
 };
