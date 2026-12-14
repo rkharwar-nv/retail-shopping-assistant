@@ -10,6 +10,7 @@ import pytest
 pytest.importorskip("pipecat")
 
 from voice_kiosk.agent.kiosk import (  # noqa: E402
+    ONLY_ONE_ON,
     TRY_ON_CLOSED,
     KioskConversation,
     command_of,
@@ -41,6 +42,10 @@ def test_a_try_on_with_no_garments_is_ignored():
         ("Next.", "next"),
         ("Next one, please.", "next"),
         ("Go back", "previous"),
+        ("Show previous.", "previous"),
+        ("Stay on this.", "hold"),
+        ("Stay on this one, please.", "hold"),
+        ("Keep going", "cycle"),
         ("Stop trying on.", "stop"),
         ("Take it off", "stop"),
         ("Stop.", None),
@@ -106,21 +111,62 @@ def test_a_reply_that_starts_a_try_on_tells_the_screen_after_the_reply():
     assert said[-1] == "Here it is on you."
 
 
+def _controls(told):
+    return [message["action"] for message in told if message["kind"] == "try_on_control"]
+
+
 def test_next_and_stop_are_handled_here_while_trying_on():
     kiosk, told, said, assistant = _kiosk(Reply(text="unused"))
-    kiosk._trying_on = True
+    kiosk._trying_on, kiosk._garments_on = True, 3
 
     asyncio.run(kiosk._heard("Hey Avi, next"))
     asyncio.run(kiosk._heard("Hey Avi, stop trying on"))
 
-    controls = [message for message in told if message["kind"] == "try_on_control"]
-    assert controls == [
-        {"kind": "try_on_control", "action": "next"},
-        {"kind": "try_on_control", "action": "stop"},
-    ]
+    assert _controls(told) == ["next", "stop"]
     assert not kiosk._trying_on
     assert said == [TRY_ON_CLOSED]
     assert assistant.asked == []
+
+
+def test_try_on_commands_need_no_wake_phrase():
+    kiosk, told, said, assistant = _kiosk(Reply(text="unused"))
+    kiosk._trying_on, kiosk._garments_on = True, 4
+
+    for heard in ("Stay on this.", "Next", "Show previous", "Keep going"):
+        asyncio.run(kiosk._heard(heard))
+
+    assert _controls(told) == ["hold", "next", "previous", "cycle"]
+    assert said == [] and assistant.asked == []
+
+
+def test_other_speech_still_needs_the_wake_phrase_while_trying_on():
+    kiosk, told, _, assistant = _kiosk(Reply(text="unused"))
+    kiosk._trying_on, kiosk._garments_on = True, 4
+
+    asyncio.run(kiosk._heard("I love this one"))
+
+    assert _controls(told) == [] and assistant.asked == []
+    assert told[-1] == {"kind": "heard", "text": "I love this one", "accepted": False}
+
+
+def test_a_command_heard_over_the_kiosk_voice_is_not_taken():
+    kiosk, told, _, _ = _kiosk(Reply(text="unused"))
+    kiosk._trying_on, kiosk._garments_on = True, 4
+    kiosk._speaking = True
+
+    asyncio.run(kiosk._heard("Next"))
+
+    assert _controls(told) == []
+
+
+def test_next_with_one_garment_on_says_how_to_see_more():
+    kiosk, told, said, _ = _kiosk(Reply(text="unused"))
+    kiosk._trying_on, kiosk._garments_on = True, 1
+
+    asyncio.run(kiosk._heard("Next"))
+
+    assert _controls(told) == []
+    assert said == [ONLY_ONE_ON]
 
 
 def test_next_without_a_try_on_goes_to_the_assistant():

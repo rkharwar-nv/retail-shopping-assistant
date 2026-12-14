@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * One live try-on for as long as the kiosk shows it: the camera and the WearAct session
+ * open once, and every garment after the first is changed inside that session rather
+ * than by starting again, which would mean waiting for the camera and the server anew.
+ * Which garment is worn is decided by the screen state; this only follows it.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { closeCamera, grabFrame, openCamera } from "../tryOn/camera";
+import { TRY_ON, tryOnSocketUrl } from "../tryOn/config";
+import { loadGarmentImage, promptFor, type Garment } from "../tryOn/garments";
+import { TryOnStream, type GarmentRequest, type TryOnStatus } from "../tryOn/tryOnStream";
+
+const garmentRequest = async (garment: Garment): Promise<GarmentRequest> => ({
+  prompt: promptFor(garment.name),
+  refImage: await loadGarmentImage(garment.imageUrl),
+});
+
+export interface LiveTryOn {
+  status: TryOnStatus;
+  notice: string;
+  resultUrl: string | null;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+}
+
+export const useLiveTryOn = (garment: Garment | null): LiveTryOn => {
+  const [status, setStatus] = useState<TryOnStatus>("connecting");
+  const [notice, setNotice] = useState("");
+  const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<TryOnStream | null>(null);
+  const garmentRef = useRef(garment);
+  /** The garment the session was last asked to wear. */
+  const sentKeyRef = useRef<string | null>(null);
+
+  const followGarment = useCallback(() => {
+    const stream = streamRef.current;
+    const wanted = garmentRef.current;
+    if (!stream || !wanted || sentKeyRef.current === wanted.key) return;
+    sentKeyRef.current = wanted.key;
+    garmentRequest(wanted)
+      .then((request) => {
+        // A later garment may have been asked for while this photo loaded; it sends itself.
+        if (garmentRef.current?.key === wanted.key) stream.changeGarment(request);
+      })
+      .catch((error) => setNotice(error instanceof Error ? error.message : String(error)));
+  }, []);
+
+  useEffect(() => {
+    garmentRef.current = garment;
+    followGarment();
+  }, [garment, followGarment]);
+
+  useEffect(() => {
+    let ended = false;
+    let camera: MediaStream | null = null;
+    let stream: TryOnStream | null = null;
+    let frameTimer: number | null = null;
+    let shownUrl: string | null = null;
+    const canvas = document.createElement("canvas");
+    const video = videoRef.current;
+
+    const show = (jpeg: Blob) => {
+      const url = URL.createObjectURL(jpeg);
+      if (shownUrl) URL.revokeObjectURL(shownUrl);
+      shownUrl = url;
+      setResultUrl(url);
+    };
+
+    void (async () => {
+      try {
+        camera = await openCamera();
+        if (ended) return;
+        if (video) {
+          video.srcObject = camera;
+          await video.play().catch(() => undefined);
+        }
+        const first = garmentRef.current;
+        if (!first) return;
+        const request = await garmentRequest(first);
+        if (ended) return;
+        stream = new TryOnStream(tryOnSocketUrl(), request, {
+          onStatus: setStatus,
+          onFrame: show,
+          onNotice: setNotice,
+        });
+        streamRef.current = stream;
+        sentKeyRef.current = first.key;
+        frameTimer = window.setInterval(async () => {
+          if (!video || !stream?.canSendFrame()) return;
+          const jpeg = await grabFrame(video, canvas);
+          if (jpeg) stream.sendFrame(jpeg);
+        }, 1000 / TRY_ON.fps);
+        followGarment();
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "Could not start the try-on.");
+      }
+    })();
+
+    return () => {
+      ended = true;
+      if (frameTimer !== null) window.clearInterval(frameTimer);
+      stream?.stop();
+      streamRef.current = null;
+      sentKeyRef.current = null;
+      closeCamera(camera);
+      if (video) video.srcObject = null;
+      if (shownUrl) URL.revokeObjectURL(shownUrl);
+    };
+  }, [followGarment]);
+
+  return { status, notice, resultUrl, videoRef };
+};

@@ -155,10 +155,15 @@ themselves:
 | Say | What happens |
 | --- | --- |
 | "Hey Avi, show me skirts", then "I want to try on number two" | The camera opens and the screen shows them wearing that skirt |
-| "Try these on, which looks best?" | Every clothing card goes on the rack; the screen changes garment every 10 s |
+| "Try these on, which looks best?" | Every clothing card goes on the rack; with several, the screen changes garment every 10 s |
 | "I want to try a black dress" | The assistant searches, then puts the best match on |
-| "Next", "previous" | Step through the rack (heard by the kiosk itself; no reply is spoken) |
+| "Stay on this", "keep going" | Stop or restart the automatic changes |
+| "Next", "previous" | Step through the rack, and stop the automatic changes |
 | "Stop trying on" | Closes the camera and goes back to the cards |
+
+While a try-on is open, the last five need no "Hey Avi" and get no spoken reply: the screen
+changing is the answer. The camera and the try-on session stay open across requests, so asking
+for different garments changes them in place instead of starting again.
 
 The assistant's `virtual-try-on` skill picks the products
 ([docs/SKILLS.md](../docs/SKILLS.md#virtual-try-on)), and the kiosk page streams the camera to

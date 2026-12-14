@@ -26,13 +26,11 @@ export interface KioskGarment {
 
 export interface KioskTryOn {
   garments: KioskGarment[];
-  /** Change garment every few seconds, for "which of these looks best". */
-  cycle: boolean;
-  /** Bumped for every request, so asking again starts afresh even with the same garments. */
-  id: number;
+  /** The garment being worn. */
+  index: number;
+  /** Changing garment every few seconds: on by default with several, off after "stay on this". */
+  cycling: boolean;
 }
-
-export type TryOnAction = "next" | "previous";
 
 export interface KioskScreen {
   state: KioskState;
@@ -46,8 +44,6 @@ export interface KioskScreen {
   /** Bumped after every reply, since any reply may have changed the cart. */
   cartVersion: number;
   tryOn: KioskTryOn | null;
-  /** The latest spoken "next" or "previous"; `seq` makes saying it twice count twice. */
-  tryOnStep: { action: TryOnAction; seq: number } | null;
 }
 
 export const initialScreen: KioskScreen = {
@@ -59,7 +55,6 @@ export const initialScreen: KioskScreen = {
   cartId: null,
   cartVersion: 0,
   tryOn: null,
-  tryOnStep: null,
 };
 
 type Message = Record<string, unknown>;
@@ -103,6 +98,30 @@ export const garmentsFrom = (garments: unknown, cards: KioskCard[]): KioskGarmen
     .filter((garment) => garment.name && garment.imageUrl);
 };
 
+const step = (tryOn: KioskTryOn, delta: number): KioskTryOn => {
+  const count = tryOn.garments.length;
+  return { ...tryOn, index: (tryOn.index + delta + count) % count };
+};
+
+/** "next", "previous", "hold" (stay on this), "cycle" (keep going) or "stop". */
+const controlTryOn = (tryOn: KioskTryOn | null, action: string): KioskTryOn | null => {
+  if (!tryOn) return null;
+  switch (action) {
+    case "stop":
+      return null;
+    case "next":
+      return { ...step(tryOn, 1), cycling: false };
+    case "previous":
+      return { ...step(tryOn, -1), cycling: false };
+    case "hold":
+      return { ...tryOn, cycling: false };
+    case "cycle":
+      return { ...tryOn, cycling: tryOn.garments.length > 1 };
+    default:
+      return tryOn;
+  }
+};
+
 export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen => {
   switch (message.kind) {
     case "state": {
@@ -135,17 +154,13 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
     case "try_on": {
       const garments = garmentsFrom(message.garments, screen.cards);
       if (!garments.length) return screen;
-      return {
-        ...screen,
-        tryOn: { garments, cycle: Boolean(message.cycle) && garments.length > 1, id: (screen.tryOn?.id ?? 0) + 1 },
-        tryOnStep: null,
-      };
+      return { ...screen, tryOn: { garments, index: 0, cycling: garments.length > 1 } };
     }
-    case "try_on_control": {
-      if (!screen.tryOn) return screen;
-      if (message.action === "stop") return { ...screen, tryOn: null, tryOnStep: null };
-      if (message.action !== "next" && message.action !== "previous") return screen;
-      return { ...screen, tryOnStep: { action: message.action, seq: (screen.tryOnStep?.seq ?? 0) + 1 } };
+    case "try_on_control":
+      return { ...screen, tryOn: controlTryOn(screen.tryOn, String(message.action)) };
+    case "try_on_tick": {
+      const tryOn = screen.tryOn;
+      return tryOn?.cycling ? { ...screen, tryOn: step(tryOn, 1) } : screen;
     }
     default:
       return screen;

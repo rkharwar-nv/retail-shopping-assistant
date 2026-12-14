@@ -283,10 +283,22 @@
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem);
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
+  gap: 1.5rem;
   padding-bottom: 1rem;
   min-height: 0;
+}
+
+@media (orientation: portrait) {
+  .kiosk-try-on {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .kiosk-try-on__rack {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }
 
 .kiosk-try-on__mirror {
@@ -301,7 +313,22 @@
   overflow: hidden;
 }
 
-.kiosk-try-on__mirror > img {
+.kiosk-try-on__mirror {
+  isolation: isolate;
+}
+
+.kiosk-try-on__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.55);
+  transform: scale(1.15);
+  z-index: -1;
+}
+
+.kiosk-try-on__result {
   height: 100%;
   width: 100%;
   object-fit: contain;

@@ -75,39 +75,57 @@ describe("kiosk screen", () => {
     cycle: true,
   };
 
-  it("opens the try-on numbered like the cards on screen", () => {
+  it("opens the try-on numbered like the cards on screen, cycling when there are several", () => {
     const screen = run({ kind: "reply", spoken: "Here are two.", products: PRODUCTS, images: {} }, TRY_ON);
     expect(screen.tryOn.garments.map((garment) => [garment.key, garment.number])).toEqual([
       ["dress-1", 1],
       ["dress-2", null],
     ]);
-    expect(screen.tryOn.cycle).toBe(true);
+    expect(screen.tryOn).toMatchObject({ index: 0, cycling: true });
     expect(screen.cards).toHaveLength(2);
+  });
+
+  it("cycles several garments even when the assistant did not ask to compare", () => {
+    expect(run({ ...TRY_ON, cycle: false }).tryOn.cycling).toBe(true);
   });
 
   it("does not cycle one garment, and ignores a try-on with nothing to wear", () => {
     const one = run({ ...TRY_ON, garments: TRY_ON.garments.slice(0, 1) });
-    expect(one.tryOn.cycle).toBe(false);
+    expect(one.tryOn.cycling).toBe(false);
+    expect(applyMessage(one, { kind: "try_on_tick" }).tryOn.index).toBe(0);
+    expect(applyMessage(one, { kind: "try_on_control", action: "next" }).tryOn.index).toBe(0);
     expect(run({ kind: "try_on", garments: [{ display_name: "No photo" }] }).tryOn).toBeNull();
   });
 
-  it("counts each spoken step, and starts each new request afresh", () => {
-    const stepped = run(
-      TRY_ON,
-      { kind: "try_on_control", action: "next" },
-      { kind: "try_on_control", action: "next" }
-    );
-    expect(stepped.tryOnStep).toEqual({ action: "next", seq: 2 });
+  it("moves on by itself while cycling, and stays put after 'stay on this'", () => {
+    const ticked = run(TRY_ON, { kind: "try_on_tick" });
+    expect(ticked.tryOn.index).toBe(1);
+    expect(applyMessage(ticked, { kind: "try_on_tick" }).tryOn.index).toBe(0);
 
-    const again = applyMessage(stepped, TRY_ON);
-    expect(again.tryOn.id).toBe(stepped.tryOn.id + 1);
-    expect(again.tryOnStep).toBeNull();
+    const held = applyMessage(ticked, { kind: "try_on_control", action: "hold" });
+    expect(held.tryOn).toMatchObject({ index: 1, cycling: false });
+    expect(applyMessage(held, { kind: "try_on_tick" }).tryOn.index).toBe(1);
+
+    expect(applyMessage(held, { kind: "try_on_control", action: "cycle" }).tryOn.cycling).toBe(true);
+  });
+
+  it("steps with next and previous, wrapping round, and stops cycling", () => {
+    const next = run(TRY_ON, { kind: "try_on_control", action: "next" });
+    expect(next.tryOn).toMatchObject({ index: 1, cycling: false });
+    expect(applyMessage(next, { kind: "try_on_control", action: "next" }).tryOn.index).toBe(0);
+    expect(run(TRY_ON, { kind: "try_on_control", action: "previous" }).tryOn.index).toBe(1);
+  });
+
+  it("starts a new request from its first garment", () => {
+    const stepped = run(TRY_ON, { kind: "try_on_control", action: "next" });
+    expect(applyMessage(stepped, TRY_ON).tryOn).toMatchObject({ index: 0, cycling: true });
   });
 
   it("closes the try-on when asked, or when a new shopper arrives", () => {
     expect(run(TRY_ON, { kind: "try_on_control", action: "stop" }).tryOn).toBeNull();
     expect(run({ kind: "shopper", cart_id: "cart-1" }, TRY_ON, { kind: "shopper", cart_id: "cart-2" }).tryOn).toBeNull();
-    expect(run({ kind: "try_on_control", action: "next" }).tryOnStep).toBeNull();
+    expect(run({ kind: "try_on_control", action: "next" }).tryOn).toBeNull();
+    expect(run({ kind: "try_on_tick" }).tryOn).toBeNull();
   });
 
   it("says sizes as a range", () => {

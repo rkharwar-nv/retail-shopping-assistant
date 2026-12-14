@@ -79,7 +79,7 @@ const Bag: React.FC<{ cart: CartSnapshot | null }> = ({ cart }) => {
 };
 
 const KioskPage: React.FC = () => {
-  const { screen, started, start, error, audioRef } = useKioskAgent();
+  const { screen, started, start, error, audioRef, advanceTryOn } = useKioskAgent();
   const cart = useCart(screen.cartId, screen.cartVersion);
   const welcoming = !screen.cards.length && !screen.heard;
 
@@ -93,7 +93,7 @@ const KioskPage: React.FC = () => {
 
       <main className="kiosk__main">
         {screen.tryOn ? (
-          <KioskTryOn key={screen.tryOn.id} tryOn={screen.tryOn} step={screen.tryOnStep} />
+          <KioskTryOn tryOn={screen.tryOn} onCycle={advanceTryOn} />
         ) : welcoming ? (
           <section className="kiosk-welcome">
             <p className="kiosk-welcome__invite">Say “{KIOSK.wakePhrase}” to begin</p>

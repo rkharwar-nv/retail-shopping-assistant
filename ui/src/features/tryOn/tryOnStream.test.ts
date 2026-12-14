@@ -124,6 +124,30 @@ test("Changing garment pauses frames until the server restarts with the new garm
   expect(statuses.slice(-2)).toEqual(["switching", "streaming"]);
 });
 
+test("A garment asked for mid-switch is sent once the server is streaming again, latest first", () => {
+  const { socket, stream } = streaming();
+  const second = { prompt: "second", refImage: "data:image/jpeg;base64,BBBB" };
+  const third = { prompt: "third", refImage: "data:image/jpeg;base64,CCCC" };
+  stream.changeGarment(second);
+  stream.changeGarment(garment);
+  stream.changeGarment(third);
+  expect(socket.json().filter((m) => m.type === "change_garment")).toHaveLength(1);
+
+  socket.server({ type: "started", width: TRY_ON.width, height: TRY_ON.height });
+  const changes = socket.json().filter((m) => m.type === "change_garment");
+  expect(changes).toHaveLength(2);
+  expect(changes[1]).toMatchObject({ prompt: "third" });
+  expect(stream.currentStatus).toBe("switching");
+});
+
+test("A garment asked for while starting follows the start", () => {
+  const { socket, stream } = open();
+  socket.server({ type: "session_granted" });
+  stream.changeGarment({ prompt: "second", refImage: "data:image/jpeg;base64,BBBB" });
+  socket.server({ type: "started", width: TRY_ON.width, height: TRY_ON.height });
+  expect(socket.json().map((m) => m.type)).toEqual(["start", "change_garment"]);
+});
+
 test("A refused garment change keeps the stream running and tells the shopper", () => {
   const { socket, stream, notices } = streaming();
   stream.changeGarment(garment);

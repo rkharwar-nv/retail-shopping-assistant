@@ -16,12 +16,14 @@ The screen is told what is happening with RTVI server messages:
     {"kind": "reply", "text": ..., "spoken": ..., "products": [...], "images": {...}}
     {"kind": "shopper", "conversation_id": ..., "cart_id": ...}
     {"kind": "try_on", "garments": [...], "cycle": bool}
-    {"kind": "try_on_control", "action": "next" | "previous" | "stop"}
+    {"kind": "try_on_control", "action": "next" | "previous" | "hold" | "cycle" | "stop"}
 
 A try-on is started by the assistant ("try on number two", "which of these looks best").
-While it is on screen, "next", "previous" and "stop trying on" are handled here without
-asking the assistant, and the kiosk waits longer before forgetting a quiet shopper, who
-may simply be looking at themselves.
+Several garments change by themselves on screen. While it is open, "stay on this", "keep
+going", "next", "previous" and "stop trying on" are handled here without asking the
+assistant, and are heard without "Hey Avi": a shopper looking at themselves should not
+have to wake the kiosk to say "next". The kiosk also waits longer before forgetting a
+quiet shopper, who may simply be looking.
 """
 
 import asyncio
@@ -75,6 +77,7 @@ SPOKEN_PROGRESS = {
     "Getting the try-on ready": "Let me get the mirror ready.",
 }
 TRY_ON_CLOSED = "Certainly. I've closed the try-on."
+ONLY_ONE_ON = "That's the only one on. Say \"try these on\" to see several."
 WRITING_REPLY = "Writing your reply"
 NEARLY_THERE = "Nearly there."
 MAX_SPOKEN_PROGRESS = 2
@@ -88,8 +91,54 @@ COMMANDS = {
 # Heard only while a try-on is on screen; otherwise "next" is a question for the assistant.
 # A bare "stop" still means stop talking.
 TRY_ON_COMMANDS = {
-    "next": {"next", "next one", "the next one", "show me the next one", "try the next one", "another one"},
-    "previous": {"previous", "previous one", "the previous one", "go back", "back", "the one before"},
+    "next": {
+        "next",
+        "next one",
+        "the next one",
+        "show next",
+        "show me next",
+        "show me the next one",
+        "try the next one",
+        "another one",
+    },
+    "previous": {
+        "previous",
+        "previous one",
+        "the previous one",
+        "show previous",
+        "show me previous",
+        "show me the previous one",
+        "go back",
+        "back",
+        "the one before",
+    },
+    "hold": {
+        "stay on this",
+        "stay on this one",
+        "stay on that",
+        "stay here",
+        "stay",
+        "hold",
+        "hold on this",
+        "hold this one",
+        "keep this one",
+        "keep this",
+        "stop here",
+        "stop cycling",
+        "stop changing",
+        "pause",
+    },
+    "cycle": {
+        "keep going",
+        "keep cycling",
+        "cycle",
+        "cycle through them",
+        "show them all",
+        "show me all of them",
+        "carry on",
+        "continue",
+        "resume",
+    },
     "stop": {
         "stop trying on",
         "stop the try on",
@@ -172,6 +221,7 @@ class KioskConversation(FrameProcessor):
         # Names of the products on screen, in the order of their numbered cards.
         self._shown: list[str] = []
         self._trying_on = False
+        self._garments_on = 0
         self._speaking = False
         self._heard_during_speech = False
         self._started_in_window = False
@@ -223,10 +273,16 @@ class KioskConversation(FrameProcessor):
 
     async def _heard(self, text: str):
         after_wake = strip_wake(text)
-        busy = self._speaking or self._thinking or self._heard_during_speech
+        request = text if after_wake is None else after_wake
+        try_on_command = try_on_command_of(request) if request and self._trying_on else None
+        # Speech that began while the kiosk was talking may be its own voice coming back.
+        over_kiosk = self._speaking or self._heard_during_speech
+        busy = over_kiosk or self._thinking
         in_window = self._started_in_window or self._listening
         self._heard_during_speech = self._started_in_window = False
-        accepted = after_wake is not None or (in_window and not busy)
+        accepted = (
+            after_wake is not None or (in_window and not busy) or (try_on_command is not None and not over_kiosk)
+        )
         await self._tell({"kind": "heard", "text": text, "accepted": accepted})
         if not accepted:
             logger.debug(f"ignored: [{text}]")
@@ -237,9 +293,7 @@ class KioskConversation(FrameProcessor):
         if after_wake is not None and (self._speaking or self._thinking):
             await self._interrupt()
 
-        request = text if after_wake is None else after_wake
         command = command_of(request) if request else None
-        try_on_command = try_on_command_of(request) if request and self._trying_on else None
         if not request:
             await self._say(GREETING)
         elif try_on_command is not None:
@@ -289,24 +343,26 @@ class KioskConversation(FrameProcessor):
                 }
             )
             if reply.try_on:
+                garments = reply.try_on.get("garments", [])
                 self._trying_on = True
-                await self._tell(
-                    {
-                        "kind": "try_on",
-                        "garments": reply.try_on.get("garments", []),
-                        "cycle": bool(reply.try_on.get("cycle")),
-                    }
-                )
+                self._garments_on = len(garments)
+                logger.info(f"try-on: {len(garments)} garment(s)")
+                await self._tell({"kind": "try_on", "garments": garments, "cycle": bool(reply.try_on.get("cycle"))})
         self._last_activity = time.monotonic()
         await self._say(spoken)
 
     async def _control_try_on(self, action: str):
-        await self._tell({"kind": "try_on_control", "action": action})
+        logger.info(f"try-on: {action}")
         if action == "stop":
+            await self._tell({"kind": "try_on_control", "action": action})
             self._trying_on = False
             await self._say(TRY_ON_CLOSED)
             return
-        # Stepping is silent, and the next "next" needs no wake phrase.
+        if self._garments_on < 2 and action in ("next", "previous", "cycle"):
+            await self._say(ONLY_ONE_ON)
+            return
+        # The screen changing is the answer; nothing is said.
+        await self._tell({"kind": "try_on_control", "action": action})
         self._listening_until = time.monotonic() + self._settings.follow_up_seconds
         await self._tell_state("listening")
 

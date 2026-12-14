@@ -52,6 +52,8 @@ export class TryOnStream {
   private garment: GarmentRequest;
   private sentFrames = 0;
   private receivedFrames = 0;
+  /** A garment asked for while the server was still starting or switching. */
+  private changePending = false;
 
   constructor(
     url: string,
@@ -89,9 +91,22 @@ export class TryOnStream {
     this.socket.send(jpeg);
   }
 
+  /**
+   * Before `start` is sent, the start itself carries the latest garment. Once it is sent,
+   * a change waits for the server to be streaming again and then sends the latest one.
+   */
   changeGarment(garment: GarmentRequest): void {
     this.garment = garment;
+    if (this.status === "starting" || this.status === "switching") {
+      this.changePending = true;
+      return;
+    }
     if (this.status !== "streaming") return;
+    this.sendChange();
+  }
+
+  private sendChange(): void {
+    this.changePending = false;
     this.setStatus("switching");
     this.sendJson(this.sessionMessage("change_garment"));
   }
@@ -125,6 +140,7 @@ export class TryOnStream {
         break;
       case "started":
         this.setStatus("streaming");
+        if (this.changePending) this.sendChange();
         break;
       case "chunk_done":
         this.ack();
@@ -132,6 +148,7 @@ export class TryOnStream {
       case "garment_change_rejected":
         this.setStatus("streaming");
         this.handlers.onNotice(String(message.message || "The garment could not be changed yet."));
+        if (this.changePending) this.sendChange();
         break;
       case "session_timeout":
       case "error":

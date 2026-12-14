@@ -87,5 +87,8 @@ export const useKioskAgent = () => {
     };
   }, [start]);
 
-  return { screen, started, start, error, audioRef };
+  /** The try-on's cycle timer: the next garment, if it is still cycling. */
+  const advanceTryOn = useCallback(() => dispatch({ type: "message", message: { kind: "try_on_tick" } }), []);
+
+  return { screen, started, start, error, audioRef, advanceTryOn };
 };
