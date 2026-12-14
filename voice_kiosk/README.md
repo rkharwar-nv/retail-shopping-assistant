@@ -173,7 +173,7 @@ A real kiosk browser starts without the click: open `/voice?autostart=1` in Chro
 
 - `/voice` is not on port 3000: the agent is not a Compose service, and nginx does not forward
   `/kiosk-agent`. Until then use the dev server on 3001.
-- Running WearAct, the speech server and the assistant on one machine has not been tested as
-  a whole. WearAct listens on `0.0.0.0:7997`, so on the same machine the try-on SSH tunnel should
-  not be needed; check with `curl -s localhost:7997/health` and see
-  [virtual_try_on/README.md](../virtual_try_on/README.md).
+- WearAct, the assistant and the kiosk (with ElevenLabs) on one machine were tested together on
+  2026-12-13. [The whole demo on one machine](../one_machine/README.md) sets them up and starts
+  them with one script. Running the GPU speech server alongside them in that setup has not been
+  tested.

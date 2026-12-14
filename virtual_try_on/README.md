@@ -5,6 +5,9 @@ step through the other apparel results while the video keeps running. The video 
 by [WearAct](https://github.com/TaobaoTmall-AlgorithmProducts/WearAct) on a separate GPU
 machine. Nothing in this repo runs a model for it.
 
+This guide uses two machines. To run WearAct and the shopping assistant on the same GPU machine,
+with no tunnel, follow [The whole demo on one machine](../one_machine/README.md) instead.
+
 The feature is off until it is set up: the try-on buttons appear only when the shopping UI can
 reach WearAct with its model loaded, and only on clothing (not shoes, bags, jewelry or eyewear).
 The orchestrator and the other services are not involved.

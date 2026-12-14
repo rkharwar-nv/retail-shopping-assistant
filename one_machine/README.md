@@ -1,0 +1,181 @@
+# The whole demo on one machine
+
+This runs everything on one GPU machine: the shopping assistant, live virtual try-on
+([WearAct](https://github.com/TaobaoTmall-AlgorithmProducts/WearAct)) and the voice kiosk. The
+language, vision and embedding models are hosted on build.nvidia.com, so the machine's GPU only
+runs WearAct.
+
+Tested 2026-12-13 on a Brev instance with one H100 80 GB (driver 580, Ubuntu, Docker preinstalled).
+
+| Part | Port | Started by |
+| --- | --- | --- |
+| Shopping UI and API (Docker Compose) | 3000 (orchestrator 8009, catalog 8010) | `start_all.sh` |
+| WearAct, the try-on model | 7997 | `start_all.sh` |
+| Voice kiosk page | 3001, path `/voice` | `start_all.sh` |
+| Voice agent | 7860 | `start_all.sh` |
+| TURN relay, which carries the kiosk's audio | 3478 | `start_all.sh` |
+
+No keys are stored in this repository. The scripts read them from files in your home folder.
+
+## Already set up? Bring it back
+
+After the machine was stopped or restarted, run this from the repository root:
+
+```bash
+one_machine/start_all.sh
+```
+
+It starts whatever isn't running, waits for each part, and ends with a status table. WearAct takes
+about 80 seconds to load. It is safe to run again at any time. Then [open it](#open-it).
+
+| Task | Command |
+| --- | --- |
+| Start everything | `one_machine/start_all.sh` |
+| Start after changing code | `one_machine/start_all.sh --build` |
+| Check everything | `one_machine/status.sh` |
+| Stop everything (data is kept) | `one_machine/stop_all.sh` |
+
+## First-time setup on a new machine
+
+You need an NVIDIA GPU with 80 GB (H100 or A100 80 GB), a CUDA 12.4+ driver, Docker with the
+Compose plugin, `git`, `curl`, and about 60 GB of free disk. Install
+[uv](https://docs.astral.sh/uv/) if `uv --version` fails:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+You don't need Node.js or `pip`. The kiosk page runs in the `node:24` Docker image, and the
+scripts create their own Python environments under `.local-run/`.
+
+### 1. Install WearAct
+
+```bash
+git clone https://github.com/rkharwar-nv/wearact.git ~/wearact
+cd ~/wearact && ./setup.sh      # Python environment and about 23 GB of weights; safe to rerun
+```
+
+`start_all.sh` looks for WearAct in `~/wearact`. If you install it somewhere else, set
+`WEARACT_DIR`.
+
+### 2. Get this repository
+
+```bash
+git clone -b rkharwar/kiosk-with-try-on https://github.com/rkharwar-nv/retail-shopping-assistant.git ~/retail-shopping-assistant
+cd ~/retail-shopping-assistant
+```
+
+### 3. Create the key files
+
+The key files go in your home folder, outside the repository. Only you should be able to read
+them:
+
+```bash
+install -m 600 /dev/null ~/.env.build.key
+echo 'export NVIDIA_BUILD_API_KEY=nvapi-...' >> ~/.env.build.key     # from build.nvidia.com
+
+install -m 600 /dev/null ~/.env.elevenlabs
+echo 'export ELEVEN_LABS=...' >> ~/.env.elevenlabs                   # optional, ElevenLabs API key
+```
+
+| File | Needed | Used for |
+| --- | --- | --- |
+| `~/.env.build.key` | yes | The language, vision and embedding models on build.nvidia.com. Create a key at [build.nvidia.com](https://build.nvidia.com); it starts with `nvapi-` |
+| `~/.env.elevenlabs` (or `~/.env.eleven`) | no | The kiosk's hearing and speech. Without it, the kiosk needs the GPU speech server in [voice_kiosk/speech_server](../voice_kiosk/speech_server/README.md), which `start_all.sh` does not start |
+
+### 4. Write `.env`
+
+```bash
+one_machine/make_env.sh build
+```
+
+This writes `.env` from `.env.example` and points the models at build.nvidia.com, reading the key
+from `~/.env.build.key`. It ends by validating the configuration. Every role should say
+`(required, present)`. If you have your own settings file, such as a weather key or timeouts,
+pass it as well: `one_machine/make_env.sh build ~/my-settings.env`. Your settings are applied on
+top of `.env.example`, and the build.nvidia.com endpoints are applied last.
+
+### 5. Let the shopping UI reach WearAct (Brev firewall)
+
+The UI's proxy runs in Docker and reaches WearAct on the host. Brev's firewall drops that
+traffic, so the try-on buttons never appear. Allow port 7997 from Docker's private network only.
+This keeps WearAct closed to the internet:
+
+```bash
+sudo ufw allow from 172.16.0.0/12 to any port 7997 proto tcp comment 'nginx-proxy to WearAct (virtual try-on)'
+```
+
+The rule survives restarts, so this is a one-time step. On a machine without `ufw`, skip it.
+
+### 6. Start everything
+
+```bash
+one_machine/start_all.sh --build
+```
+
+The first run builds the images and indexes the 215-product catalog, which takes about 5 to 10
+minutes. Every part should show `ok` at the end.
+
+## Open it
+
+From your laptop, forward ports 3000, 3001 and 3478. You can use the Ports panel in Cursor or
+VS Code, or SSH:
+
+```bash
+ssh -L 3000:127.0.0.1:3000 -L 3001:127.0.0.1:3001 -L 3478:127.0.0.1:3478 <machine>
+```
+
+Open the pages as `localhost`, because browsers only allow the camera and microphone on
+`localhost` or HTTPS.
+
+- **Shopping assistant with try-on:** open http://localhost:3000 and ask for dresses or skirts.
+  Each clothing card has **Try on**, and the reply has **Try on all**. Press **Start camera** in
+  the pop-out. See [virtual_try_on/README.md](../virtual_try_on/README.md#use-it).
+- **Voice kiosk:** open http://localhost:3001/voice, click **Start kiosk**, and say "Hey Avi, do
+  you have any black dresses?" Then try "tell me about number two", "add number two in size 4"
+  and "start over". The page needs port 3478 forwarded to connect. See
+  [voice_kiosk/README.md](../voice_kiosk/README.md#6-open-it-from-your-laptop).
+
+## Which models: build.nvidia.com or the inference hub
+
+`make_env.sh build` uses build.nvidia.com, which works from any machine with a `nvapi-` key.
+
+NVIDIA's internal inference hub (`inference-api.nvidia.com`) uses a different, internal key and
+only answers from networks it allows. On 2026-12-13 it returned `403 Forbidden` to this Brev
+machine for every request, with or without a key. If your machine can reach it, put the hub's
+endpoints, models and keys in a settings file and run:
+
+```bash
+one_machine/make_env.sh inference-hub ~/my-inference-hub.env
+one_machine/stop_all.sh && one_machine/start_all.sh
+```
+
+`make_env.sh` keeps the previous `.env` as `.env.previous`, so you can switch back with
+`cp .env.previous .env`.
+
+## What survives a restart
+
+| Part | After a stop or restart |
+| --- | --- |
+| Firewall rule, catalog index, carts, WearAct weights | Kept |
+| TURN relay, kiosk page | Restart on their own (Docker `unless-stopped`) |
+| Shopping assistant containers | Stay down until `start_all.sh` |
+| WearAct, voice agent | Stay down until `start_all.sh` |
+
+## Troubleshooting
+
+`one_machine/status.sh` prints a hint next to each part that is down.
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `catalog-indexer` exits; its log shows `403 Forbidden` from the model endpoint | This machine can't reach that endpoint (see [Which models](#which-models-buildnvidiacom-or-the-inference-hub)). Use `make_env.sh build` |
+| `401 Unauthorized` from `integrate.api.nvidia.com` | The key in `~/.env.build.key` isn't a build.nvidia.com `nvapi-` key, or it was revoked |
+| No **Try on** buttons; status shows WearAct ok but `Try-on through UI` down | The firewall rule from step 5 is missing. Add it, then reload the page |
+| No **Try on** buttons, and everything is ok | The items aren't clothing. Try-on is shown for dresses, skirts, tops and so on, but not shoes, bags or jewelry |
+| WearAct down after a few minutes | Check `~/wearact/demo.log`. See the [wearact README](https://github.com/rkharwar-nv/wearact#troubleshooting) |
+| Kiosk page loads, but the orb stays grey and says "Reconnecting" | Port 3478 isn't forwarded to your laptop |
+| Kiosk connects but never answers | Say "Hey Avi" first. See [voice_kiosk/README.md](../voice_kiosk/README.md#troubleshooting) |
+| `Missing .env` | Run step 4 |
+
+For limits and measurements (one shopper at a time, about 14 to 15 frames a second, GPU memory),
+see [virtual_try_on/README.md](../virtual_try_on/README.md#limits-measured-on-one-h100).
