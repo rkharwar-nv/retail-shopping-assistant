@@ -55,8 +55,9 @@ git clone https://github.com/rkharwar-nv/wearact.git ~/wearact
 cd ~/wearact && ./setup.sh      # Python environment and about 23 GB of weights; safe to rerun
 ```
 
-`start_all.sh` looks for WearAct in `~/wearact`. If you install it somewhere else, set
-`WEARACT_DIR`.
+`start_all.sh` looks for WearAct in `~/wearact` and runs it on GPU 0. To change either, edit
+`WEARACT_DIR` or `GPU` in [wearact.env](wearact.env), which also holds the kiosk's try-on frame
+shape.
 
 ### 2. Get this repository
 
@@ -157,17 +158,16 @@ strip with blur around it. A portrait frame on a 16:9 screen fills about a fifth
 
 `auto` is right as long as the browser is already at its final size when a try-on starts, which
 is how a full-screen kiosk browser runs. Set the shape yourself if the window can be resized
-mid-demo, or the screen is mounted differently from how the browser reports it. Put the setting
-in `.env`, then rerun `start_all.sh`. It replaces the kiosk page's container when the value
-changes, and its status table shows the value in use:
+mid-demo, or the screen is mounted differently from how the browser reports it.
 
-```bash
-echo 'export KIOSK_TRY_ON_FRAME="832x480"' >> .env
-one_machine/start_all.sh
-```
+The setting is `KIOSK_TRY_ON_FRAME` in [wearact.env](wearact.env), next to WearAct's install
+directory and GPU. Every shape is listed there, commented out; uncomment one and comment out
+`auto`, then rerun `start_all.sh`. It replaces the kiosk page's container when the value changes,
+and its status table shows the value in use. For one run only, set it in the shell instead:
+`KIOSK_TRY_ON_FRAME=832x480 one_machine/start_all.sh`.
 
 To try a shape on one screen without restarting, add it to that screen's address:
-http://localhost:3001/voice?tryon_frame=832x480. It wins over `.env`. Any other value is ignored
+http://localhost:3001/voice?tryon_frame=832x480. It wins over `wearact.env`. Any other value is ignored
 with a warning in the browser console, and `auto` is used instead.
 
 ## Which models: build.nvidia.com or the inference hub

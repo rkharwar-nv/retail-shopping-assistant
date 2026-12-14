@@ -13,7 +13,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-WEARACT_DIR="${WEARACT_DIR:-$HOME/wearact}"
+# WEARACT_DIR, GPU and KIOSK_TRY_ON_FRAME.
+. "$ROOT/one_machine/wearact.env"
 BUILD=""
 [[ "${1:-}" == --build ]] && BUILD=--build
 
@@ -124,7 +125,7 @@ if [[ ! -d ui/node_modules ]]; then
 fi
 [[ -e ui/public/images ]] || cp -r shared/images ui/public/images
 # The page reads its settings when the container starts, so a changed one means a new container.
-try_on_frame="$(set -a && . ./.env > /dev/null 2>&1 && echo "${KIOSK_TRY_ON_FRAME:-auto}")"
+try_on_frame="$KIOSK_TRY_ON_FRAME"
 kiosk_frame="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' kiosk-ui 2> /dev/null |
   sed -n 's/^VITE_KIOSK_TRY_ON_FRAME=//p')"
 if docker inspect kiosk-ui > /dev/null 2>&1 && [[ "$kiosk_frame" != "$try_on_frame" ]]; then
