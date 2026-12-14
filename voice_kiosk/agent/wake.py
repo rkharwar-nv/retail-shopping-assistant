@@ -10,7 +10,7 @@ The recognizer spells the name many ways. These are the spellings Parakeet produ
 
 import re
 
-GREETING = r"(?:hey|hi|hiya|okay|ok)"
+GREETING = r"(?:hey|hi|hiya|okay|ok|yeah)"
 NAME = r"(?:avi|avie|avy|avvy|avey|ivy|ave|av|a\.? ?v\.?|abby|abbey|abbie|abi|abe)"
 WAKE = re.compile(rf"^\W*(?:{GREETING}\W*{NAME}|hiyavi|heyavi)\b\W*(?P<rest>.*)$", re.IGNORECASE)
 

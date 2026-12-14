@@ -207,9 +207,27 @@ def command_of(text: str) -> str | None:
     return next((name for name, phrases in COMMANDS.items() if said in phrases), None)
 
 
+# The same commands said in a sentence: "wait, can you stay on this one?", "okay, I'm done,
+# can you go to the next one?". Checked in this order, so "stop trying on" is not a hold.
+TRY_ON_PATTERNS = [
+    ("stop", r"\b(?:stop|end|close|finish)(?: the)? (?:trying on|try on|mirror)\b|\btake (?:it|this) off\b"),
+    (
+        "hold",
+        r"\b(?:stay|see|say|stick|keep|hold)(?: on| with)? (?:this|that|it)(?: one)?\b"
+        r"|\bstop (?:cycling|changing|switching|rotating)\b|\b(?:stay|stop) here\b",
+    ),
+    ("cycle", r"\bkeep (?:going|cycling|changing)\b|\b(?:carry on|resume)\b|\bshow (?:me )?(?:them )?all\b"),
+    ("previous", r"\bprevious\b|\bgo back\b|\bthe one before\b|\blast one\b"),
+    ("next", r"\bnext\b|\banother one\b"),
+]
+
+
 def try_on_command_of(text: str) -> str | None:
     said = _plain(text)
-    return next((name for name, phrases in TRY_ON_COMMANDS.items() if said in phrases), None)
+    exact = next((name for name, phrases in TRY_ON_COMMANDS.items() if said in phrases), None)
+    if exact is not None:
+        return exact
+    return next((name for name, pattern in TRY_ON_PATTERNS if re.search(pattern, said)), None)
 
 
 class KioskConversation(FrameProcessor):
@@ -221,7 +239,8 @@ class KioskConversation(FrameProcessor):
         # Names of the products on screen, in the order of their numbered cards.
         self._shown: list[str] = []
         self._trying_on = False
-        self._garments_on = 0
+        # Product ids on the try-on rack, in order.
+        self._rack: list[str] = []
         self._speaking = False
         self._heard_during_speech = False
         self._started_in_window = False
@@ -344,9 +363,12 @@ class KioskConversation(FrameProcessor):
             )
             if reply.try_on:
                 garments = reply.try_on.get("garments", [])
+                ids = [str(garment.get("product_id", "")) for garment in garments if isinstance(garment, dict)]
+                # One garment already on the rack is a jump to it; the screen keeps the rack.
+                if not (self._trying_on and len(ids) == 1 and ids[0] in self._rack):
+                    self._rack = ids
                 self._trying_on = True
-                self._garments_on = len(garments)
-                logger.info(f"try-on: {len(garments)} garment(s)")
+                logger.info(f"try-on: {len(garments)} garment(s), rack of {len(self._rack)}")
                 await self._tell({"kind": "try_on", "garments": garments, "cycle": bool(reply.try_on.get("cycle"))})
         self._last_activity = time.monotonic()
         await self._say(spoken)
@@ -358,7 +380,7 @@ class KioskConversation(FrameProcessor):
             self._trying_on = False
             await self._say(TRY_ON_CLOSED)
             return
-        if self._garments_on < 2 and action in ("next", "previous", "cycle"):
+        if len(self._rack) < 2 and action in ("next", "previous", "cycle"):
             await self._say(ONLY_ONE_ON)
             return
         # The screen changing is the answer; nothing is said.

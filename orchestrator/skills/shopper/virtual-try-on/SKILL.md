@@ -33,6 +33,10 @@ is unclear, such as "the dress" with three dresses on screen.
   single best match for "a black dress", every candidate for "show me some I
   can try on".
 - One call carries every product. Calling again replaces what is on screen.
+- "Stay on this one", "next", "previous" and "keep going" move through what is
+  already on; the kiosk handles them itself. You cannot see which garment is
+  showing, so when one reaches you, start nothing: ask them to say just "stay
+  on this" or "next".
 
 ## Only Clothing Goes On
 

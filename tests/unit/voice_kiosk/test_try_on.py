@@ -49,10 +49,30 @@ def test_a_try_on_with_no_garments_is_ignored():
         ("Stop trying on.", "stop"),
         ("Take it off", "stop"),
         ("Stop.", None),
-        ("Next, show me skirts.", None),
+        ("Show me skirts.", None),
     ],
 )
 def test_try_on_commands(said, action):
+    assert try_on_command_of(said) == action
+
+
+@pytest.mark.parametrize(
+    "said, action",
+    [
+        # Heard at the kiosk on 2026-12-14; each went to the assistant, which replaced the rack.
+        ("Wait, can you stay on this one?", "hold"),
+        ("Can you stay on this one?", "hold"),
+        ("Can you see on this one?", "hold"),
+        ("Okay, cool. I'm done. Can you go to the next one?", "next"),
+        ("Could you go back to the last one?", "previous"),
+        ("Can you keep going?", "cycle"),
+        ("Can you stop trying on now?", "stop"),
+        ("Please stop cycling", "hold"),
+        ("I love this dress", None),
+        ("What sizes does it come in?", None),
+    ],
+)
+def test_try_on_commands_said_in_a_sentence(said, action):
     assert try_on_command_of(said) == action
 
 
@@ -117,7 +137,7 @@ def _controls(told):
 
 def test_next_and_stop_are_handled_here_while_trying_on():
     kiosk, told, said, assistant = _kiosk(Reply(text="unused"))
-    kiosk._trying_on, kiosk._garments_on = True, 3
+    kiosk._trying_on, kiosk._rack = True, ["a", "b", "c"]
 
     asyncio.run(kiosk._heard("Hey Avi, next"))
     asyncio.run(kiosk._heard("Hey Avi, stop trying on"))
@@ -130,7 +150,7 @@ def test_next_and_stop_are_handled_here_while_trying_on():
 
 def test_try_on_commands_need_no_wake_phrase():
     kiosk, told, said, assistant = _kiosk(Reply(text="unused"))
-    kiosk._trying_on, kiosk._garments_on = True, 4
+    kiosk._trying_on, kiosk._rack = True, ["a", "b", "c", "d"]
 
     for heard in ("Stay on this.", "Next", "Show previous", "Keep going"):
         asyncio.run(kiosk._heard(heard))
@@ -141,7 +161,7 @@ def test_try_on_commands_need_no_wake_phrase():
 
 def test_other_speech_still_needs_the_wake_phrase_while_trying_on():
     kiosk, told, _, assistant = _kiosk(Reply(text="unused"))
-    kiosk._trying_on, kiosk._garments_on = True, 4
+    kiosk._trying_on, kiosk._rack = True, ["a", "b", "c", "d"]
 
     asyncio.run(kiosk._heard("I love this one"))
 
@@ -151,7 +171,7 @@ def test_other_speech_still_needs_the_wake_phrase_while_trying_on():
 
 def test_a_command_heard_over_the_kiosk_voice_is_not_taken():
     kiosk, told, _, _ = _kiosk(Reply(text="unused"))
-    kiosk._trying_on, kiosk._garments_on = True, 4
+    kiosk._trying_on, kiosk._rack = True, ["a", "b", "c", "d"]
     kiosk._speaking = True
 
     asyncio.run(kiosk._heard("Next"))
@@ -161,7 +181,7 @@ def test_a_command_heard_over_the_kiosk_voice_is_not_taken():
 
 def test_next_with_one_garment_on_says_how_to_see_more():
     kiosk, told, said, _ = _kiosk(Reply(text="unused"))
-    kiosk._trying_on, kiosk._garments_on = True, 1
+    kiosk._trying_on, kiosk._rack = True, ["a"]
 
     asyncio.run(kiosk._heard("Next"))
 
@@ -179,6 +199,19 @@ def test_next_without_a_try_on_goes_to_the_assistant():
     asyncio.run(heard())
 
     assert not [message for message in told if message["kind"] == "try_on_control"]
+
+
+def test_the_assistant_putting_on_one_garment_from_the_rack_keeps_the_rack():
+    rack = [dict(GARMENTS[0], product_id=f"dress-{n}") for n in range(1, 5)]
+    kiosk, told, said, _ = _kiosk(Reply(text="On now.", try_on={"garments": [rack[2]], "cycle": False}))
+    kiosk._trying_on, kiosk._rack = True, [garment["product_id"] for garment in rack]
+
+    asyncio.run(kiosk._answer("put the third one on"))
+    asyncio.run(kiosk._heard("Next"))
+
+    assert kiosk._rack == ["dress-1", "dress-2", "dress-3", "dress-4"]
+    assert _controls(told) == ["next"]
+    assert ONLY_ONE_ON not in said
 
 
 def test_a_new_shopper_ends_the_try_on():

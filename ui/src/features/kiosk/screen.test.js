@@ -116,6 +116,20 @@ describe("kiosk screen", () => {
     expect(run(TRY_ON, { kind: "try_on_control", action: "previous" }).tryOn.index).toBe(1);
   });
 
+  it("keeps the rack when one garment already on it is asked for, and holds on it", () => {
+    const cycling = run(TRY_ON);
+    const jumped = applyMessage(cycling, { kind: "try_on", garments: [TRY_ON.garments[1]], cycle: false });
+    expect(jumped.tryOn.garments).toHaveLength(2);
+    expect(jumped.tryOn).toMatchObject({ index: 1, cycling: false });
+    expect(applyMessage(jumped, { kind: "try_on_control", action: "next" }).tryOn.index).toBe(0);
+  });
+
+  it("replaces the rack with one garment that is not on it", () => {
+    const other = { product_id: "dress-9", display_name: "Other Dress", image_url: "/images/other.jpg" };
+    const replaced = applyMessage(run(TRY_ON), { kind: "try_on", garments: [other] });
+    expect(replaced.tryOn.garments.map((garment) => garment.key)).toEqual(["dress-9"]);
+  });
+
   it("starts a new request from its first garment", () => {
     const stepped = run(TRY_ON, { kind: "try_on_control", action: "next" });
     expect(applyMessage(stepped, TRY_ON).tryOn).toMatchObject({ index: 0, cycling: true });

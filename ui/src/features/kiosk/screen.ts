@@ -154,6 +154,10 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
     case "try_on": {
       const garments = garmentsFrom(message.garments, screen.cards);
       if (!garments.length) return screen;
+      // One garment already on the rack ("stay on the polka-dot one") is a jump to it and a
+      // hold; replacing the rack would take the others away.
+      const onRack = garments.length === 1 ? (screen.tryOn?.garments.findIndex((g) => g.key === garments[0].key) ?? -1) : -1;
+      if (screen.tryOn && onRack >= 0) return { ...screen, tryOn: { ...screen.tryOn, index: onRack, cycling: false } };
       return { ...screen, tryOn: { garments, index: 0, cycling: garments.length > 1 } };
     }
     case "try_on_control":

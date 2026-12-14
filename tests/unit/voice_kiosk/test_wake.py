@@ -10,6 +10,7 @@ from voice_kiosk.agent.wake import strip_wake
     "heard, rest",
     [
         ("Hey Avi.", ""),
+        ("Yeah, Avi", ""),
         ("Hey Ivy.", ""),
         ("Hey, Ivy.", ""),
         ("Hiyavi.", ""),
