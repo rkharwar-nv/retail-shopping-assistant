@@ -160,6 +160,22 @@ open microphone woken by "Hey Avi" instead, set `KIOSK_PUSH_TO_TALK="off"` in
 A real kiosk browser starts without the click: open `/voice?autostart=1` in Chrome started with
 `--kiosk --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required`.
 
+### The mirror
+
+With WearAct running, the screen is a mirror from the moment the kiosk starts: the shopper,
+wearing a whole look, fills it, and the looks change every 10 s. The strip along the bottom
+shows every look, numbered. The current one is opened out into its pieces with prices, plus
+the shoes, bag and jewelry that go with it ("Style it with"). Those are shown, not worn.
+While one look changes to the next, the next look's photos stand over the last frame until the
+shopper is wearing it.
+
+Until the shopper asks for something, the looks come from `shared/data/kiosk_looks.json`. That
+file holds eight tops paired with skirts and eight dresses, each styled from the catalog. After
+a catalog change, rebuild it with `.local-run/dev-venv/bin/python scripts/build_kiosk_looks.py`
+and rerun `start_all.sh`, which copies it to the page. `--check` reports a stale file without
+writing. With `KIOSK_LOOKS="off"` in [one_machine/wearact.env](../one_machine/wearact.env),
+the kiosk opens on the welcome screen and the mirror waits for the first request.
+
 ### Trying clothes on by voice
 
 With WearAct running ([virtual_try_on/README.md](../virtual_try_on/README.md)) and the

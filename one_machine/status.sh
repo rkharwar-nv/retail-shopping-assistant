@@ -38,6 +38,7 @@ echo "  Kiosk speech: ${speech:-not chosen yet (logged when the first browser co
 page_env="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' kiosk-ui 2> /dev/null)"
 frame="$(sed -n 's/^VITE_KIOSK_TRY_ON_FRAME=//p' <<< "$page_env")"
 talk="$(sed -n 's/^VITE_KIOSK_PUSH_TO_TALK=//p' <<< "$page_env")"
-echo "  Kiosk try-on frame: ${frame:-auto}, push to talk: ${talk:-on} (one_machine/wearact.env)"
+looks="$(sed -n 's/^VITE_KIOSK_LOOKS=//p' <<< "$page_env")"
+echo "  Kiosk try-on frame: ${frame:-auto}, push to talk: ${talk:-on}, looks: ${looks:-curated} (one_machine/wearact.env)"
 echo "  GPU memory: $(nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader 2>/dev/null)"
 exit "$fail"

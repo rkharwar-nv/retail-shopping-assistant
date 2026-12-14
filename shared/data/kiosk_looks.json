@@ -1,0 +1,741 @@
+{
+  "generated_by": "scripts/build_kiosk_looks.py",
+  "looks": [
+    {
+      "key": "pair:generated:fa0c047d399c554b+generated:b5c21fb340dd7e1c",
+      "garments": [
+        {
+          "product_id": "generated:fa0c047d399c554b",
+          "display_name": "Navy Lace-Up Sweater Blouse",
+          "category": "blouses",
+          "role": "top",
+          "image_url": "/images/Navy_Lace-Up_Sweater_Blouse.jpg",
+          "price": 59.99
+        },
+        {
+          "product_id": "generated:b5c21fb340dd7e1c",
+          "display_name": "Crisp Cotton Midi Skirt",
+          "category": "skirts",
+          "role": "bottom",
+          "image_url": "/images/Crisp_Cotton_Midi_Skirt.jpg",
+          "price": 109.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:efe959e60ada8838",
+          "display_name": "Sleek Stiletto Heels in Navy",
+          "category": "heels",
+          "role": "accessory",
+          "image_url": "/images/Sleek_Stiletto_Heels_in_Navy.jpg",
+          "price": 89.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:2788f25f47e9efc7",
+          "display_name": "Navy Leather Everyday Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Navy_Leather_Everyday_Bag.jpg",
+          "price": 139.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:b61d6030d3603ea2",
+          "display_name": "Solo Pearl Necklace",
+          "category": "necklaces",
+          "role": "accessory",
+          "image_url": "/images/Solo_Pearl_Necklace.jpg",
+          "price": 109.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "dress:generated:9029bd4d625191d0",
+      "garments": [
+        {
+          "product_id": "generated:9029bd4d625191d0",
+          "display_name": "Avelina Satin Sheath Dress",
+          "category": "dresses",
+          "role": "dress",
+          "image_url": "/images/Avelina_Satin_Sheath_Dress.jpg",
+          "price": 199.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:88a028bcd6a0d1d5",
+          "display_name": "Alegria Ballet Flat in Navy",
+          "category": "flats",
+          "role": "accessory",
+          "image_url": "/images/Alegria_Ballet_Flat_in_Navy.jpg",
+          "price": 89.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:5cca44d1759e7319",
+          "display_name": "Yuletine Leather Crossbody Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Yuletine_Leather_Crossbody_Bag.jpg",
+          "price": 59.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:2cb11cdd7e069773",
+          "display_name": "Havana Gold Earrings",
+          "category": "earrings",
+          "role": "accessory",
+          "image_url": "/images/Havana_Gold_Earrings.jpg",
+          "price": 79.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "pair:generated:245f29f6ba4a4152+generated:7a7fcc06964cd23b",
+      "garments": [
+        {
+          "product_id": "generated:245f29f6ba4a4152",
+          "display_name": "Dulce Merlot Sweater Blouse",
+          "category": "sweaters",
+          "role": "top",
+          "image_url": "/images/Dulce_Merlot_Sweater_Blouse.jpg",
+          "price": 129.99
+        },
+        {
+          "product_id": "generated:7a7fcc06964cd23b",
+          "display_name": "Qara Velvet Skirt",
+          "category": "skirts",
+          "role": "bottom",
+          "image_url": "/images/Qara_Velvet_Skirt.jpg",
+          "price": 99.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:eab8f05297c82885",
+          "display_name": "Wine Red Heeled Pumps",
+          "category": "heels",
+          "role": "accessory",
+          "image_url": "/images/Wine_Red_Heeled_Pumps.jpg",
+          "price": 179.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:fb1557fcd5df2917",
+          "display_name": "Yasara Zippered Crossbody Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Yasara_Zippered_Crossbody_Bag.jpg",
+          "price": 79.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:989cad51de54d92f",
+          "display_name": "Trendsetter Tortoise Shell Earrings",
+          "category": "earrings",
+          "role": "accessory",
+          "image_url": "/images/Trendsetter_Tortoise_Shell_Earrings.jpg",
+          "price": 49.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "dress:generated:f91bfecb1f4e9511",
+      "garments": [
+        {
+          "product_id": "generated:f91bfecb1f4e9511",
+          "display_name": "Belle Noir Satin Gown",
+          "category": "dresses",
+          "role": "dress",
+          "image_url": "/images/Belle_Noir_Satin_Gown.jpg",
+          "price": 129.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:3732512005547596",
+          "display_name": "Polished Pearl Pumps",
+          "category": "heels",
+          "role": "accessory",
+          "image_url": "/images/Polished_Pearl_Pumps.jpg",
+          "price": 119.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:add69d96c548b4a3",
+          "display_name": "Ravenna Crossbody Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Ravenna_Crossbody_Bag.jpg",
+          "price": 49.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:989cad51de54d92f",
+          "display_name": "Trendsetter Tortoise Shell Earrings",
+          "category": "earrings",
+          "role": "accessory",
+          "image_url": "/images/Trendsetter_Tortoise_Shell_Earrings.jpg",
+          "price": 49.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "pair:generated:85ce338ad34bfa84+generated:05557f6606e1a791",
+      "garments": [
+        {
+          "product_id": "generated:85ce338ad34bfa84",
+          "display_name": "Woven Lace Blouse Sweater",
+          "category": "blouses",
+          "role": "top",
+          "image_url": "/images/Woven_Lace_Blouse_Sweater.jpg",
+          "price": 79.99
+        },
+        {
+          "product_id": "generated:05557f6606e1a791",
+          "display_name": "Lavender Lace Midi Skirt",
+          "category": "skirts",
+          "role": "bottom",
+          "image_url": "/images/Lavender_Lace_Midi_Skirt.jpg",
+          "price": 169.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:17e63c6e18787448",
+          "display_name": "Elegant Embroidered Espadrilles",
+          "category": "flats",
+          "role": "accessory",
+          "image_url": "/images/Elegant_Embroidered_Espadrilles.jpg",
+          "price": 149.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:bec8e6c967649315",
+          "display_name": "Embroidered Cream Purse with Gold Detail",
+          "category": "clutches",
+          "role": "accessory",
+          "image_url": "/images/Creme_clutch_purse1-small.jpg",
+          "price": 69.9,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:16dc8d8df8a40370",
+          "display_name": "Snowdrop Floral Earrings",
+          "category": "earrings",
+          "role": "accessory",
+          "image_url": "/images/Snowdrop_Floral_Earrings.jpg",
+          "price": 59.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "dress:generated:36374ed42c3757df",
+      "garments": [
+        {
+          "product_id": "generated:36374ed42c3757df",
+          "display_name": "Belleza Bloom Floral Maxi Dress",
+          "category": "dresses",
+          "role": "dress",
+          "image_url": "/images/Belleza_Bloom_Floral_Maxi_Dress.jpg",
+          "price": 89.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:7939713c00181117",
+          "display_name": "Ocean Wave Espadrille Heels",
+          "category": "sandals",
+          "role": "accessory",
+          "image_url": "/images/Ocean_Wave_Espadrille_Heels.jpg",
+          "price": 109.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:9ac927e750b2470d",
+          "display_name": "Yasmine Crossbody Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Yasmine_Crossbody_Bag.jpg",
+          "price": 189.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:6e9e8817599693aa",
+          "display_name": "Southwest Turquoise Necklace",
+          "category": "necklaces",
+          "role": "accessory",
+          "image_url": "/images/Southwest_Turquoise_Necklace.jpg",
+          "price": 129.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "pair:generated:0f5743cf7598e63c+generated:d97400b4e1c1a7e3",
+      "garments": [
+        {
+          "product_id": "generated:0f5743cf7598e63c",
+          "display_name": "Classic Silk Camisole in Black",
+          "category": "camisoles",
+          "role": "top",
+          "image_url": "/images/Classic_Silk_Camisole_in_Black.jpg",
+          "price": 39.9
+        },
+        {
+          "product_id": "generated:d97400b4e1c1a7e3",
+          "display_name": "Satin Effect Midi Skirt in Blush Pink",
+          "category": "skirts",
+          "role": "bottom",
+          "image_url": "/images/Satin_Effect_Midi_Skirt_in_Blush_Pink-small.jpg",
+          "price": 45.9
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:12a84f39e8a90059",
+          "display_name": "Soft Ballet Flats in Blush Pink Leather",
+          "category": "flats",
+          "role": "accessory",
+          "image_url": "/images/Soft_Ballet_Flats_in_Blush_Pink_Leather-small2.jpg",
+          "price": 49.9,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:4f4a65acdaef1de3",
+          "display_name": "Zephyr Zippered Crossbody Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Zephyr_Zippered_Crossbody_Bag.jpg",
+          "price": 189.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:dc242d2fc4c45fb3",
+          "display_name": "Rose Floral Earrings",
+          "category": "earrings",
+          "role": "accessory",
+          "image_url": "/images/Rose_Floral_Earrings.jpg",
+          "price": 59.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "dress:generated:e537383438e051c3",
+      "garments": [
+        {
+          "product_id": "generated:e537383438e051c3",
+          "display_name": "Coral Silk Maxi Dress",
+          "category": "dresses",
+          "role": "dress",
+          "image_url": "/images/Coral_Silk_Maxi_Dress.jpg",
+          "price": 99.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:00999ee69a3e5a15",
+          "display_name": "Velvet Heels",
+          "category": "heels",
+          "role": "accessory",
+          "image_url": "/images/Velvet_Heels.jpg",
+          "price": 139.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:7aa0322f46c4e21d",
+          "display_name": "Asian Print Tote Bag",
+          "category": "tote_bags",
+          "role": "accessory",
+          "image_url": "/images/Asian_Print_Tote_Bag.jpg",
+          "price": 139.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:b61d6030d3603ea2",
+          "display_name": "Solo Pearl Necklace",
+          "category": "necklaces",
+          "role": "accessory",
+          "image_url": "/images/Solo_Pearl_Necklace.jpg",
+          "price": 109.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "pair:generated:86068da50dc756a4+generated:8402d98db4641936",
+      "garments": [
+        {
+          "product_id": "generated:86068da50dc756a4",
+          "display_name": "Aveline Lace Sweater Blouse",
+          "category": "sweaters",
+          "role": "top",
+          "image_url": "/images/Aveline_Lace_Sweater_Blouse.jpg",
+          "price": 49.99
+        },
+        {
+          "product_id": "generated:8402d98db4641936",
+          "display_name": "Ruffled Silk Skirt",
+          "category": "skirts",
+          "role": "bottom",
+          "image_url": "/images/Ruffled_Silk_Skirt.jpg",
+          "price": 169.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:ca51f551703f4dc8",
+          "display_name": "Opulent Velvet Slip-On Loafers",
+          "category": "heels",
+          "role": "accessory",
+          "image_url": "/images/Opulent_Velvet_Slip-On_Loafers.jpg",
+          "price": 49.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:8ffd2d5026e760a9",
+          "display_name": "Kairos Navy Crossbody Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Kairos_Navy_Crossbody_Bag.jpg",
+          "price": 189.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:501c900369540a79",
+          "display_name": "Gardenia Floral Earrings",
+          "category": "earrings",
+          "role": "accessory",
+          "image_url": "/images/Gardenia_Floral_Earrings.jpg",
+          "price": 59.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "dress:generated:d0aeaded9b8c3bc9",
+      "garments": [
+        {
+          "product_id": "generated:d0aeaded9b8c3bc9",
+          "display_name": "Elegant Embroidered Lace Dress",
+          "category": "dresses",
+          "role": "dress",
+          "image_url": "/images/Elegant_Embroidered_Lace_Dress.jpg",
+          "price": 119.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:4659ae00489cbd8d",
+          "display_name": "Zestful Lace-Up Ankle Boots",
+          "category": "boots",
+          "role": "accessory",
+          "image_url": "/images/Zestful_Lace-Up_Ankle_Boots.jpg",
+          "price": 189.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:7f97862f0f23b4e4",
+          "display_name": "Xenia Crossbody Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Xenia_Crossbody_Bag.jpg",
+          "price": 99.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:0579c1f9f3585645",
+          "display_name": "Floral Choker Necklace",
+          "category": "necklaces",
+          "role": "accessory",
+          "image_url": "/images/Floral_Choker_Necklace.jpg",
+          "price": 129.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "pair:generated:69a3c9cbfd6f3f8d+generated:b6b5c095c9466932",
+      "garments": [
+        {
+          "product_id": "generated:69a3c9cbfd6f3f8d",
+          "display_name": "Delicate Lace Blouse Sweater",
+          "category": "sweaters",
+          "role": "top",
+          "image_url": "/images/Delicate_Lace_Blouse_Sweater.jpg",
+          "price": 59.99
+        },
+        {
+          "product_id": "generated:b6b5c095c9466932",
+          "display_name": "Alegria Twirl Skirt",
+          "category": "skirts",
+          "role": "bottom",
+          "image_url": "/images/Alegria_Twirl_Skirt.jpg",
+          "price": 139.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:e12b0d6ec8ea642d",
+          "display_name": "Hannah Navy Platform Heels",
+          "category": "heels",
+          "role": "accessory",
+          "image_url": "/images/Hannah_Navy_Platform_Heels.jpg",
+          "price": 149.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:2788f25f47e9efc7",
+          "display_name": "Navy Leather Everyday Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Navy_Leather_Everyday_Bag.jpg",
+          "price": 139.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:44ff6f1bf53a7ac9",
+          "display_name": "Dazzling Diamond Drop Earrings",
+          "category": "earrings",
+          "role": "accessory",
+          "image_url": "/images/Dazzling_Diamond_Drop_Earrings.jpg",
+          "price": 69.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "dress:generated:e86edeafa11c832c",
+      "garments": [
+        {
+          "product_id": "generated:e86edeafa11c832c",
+          "display_name": "Gardenia Silk Maxi Dress",
+          "category": "dresses",
+          "role": "dress",
+          "image_url": "/images/Gardenia_Silk_Maxi_Dress.jpg",
+          "price": 179.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:7fe336212c78d637",
+          "display_name": "Yellow Leather Ankle Boots",
+          "category": "boots",
+          "role": "accessory",
+          "image_url": "/images/Yellow_Leather_Ankle_Boots.jpg",
+          "price": 39.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:6d101219106dadb9",
+          "display_name": "Sleek Leather Satchel Bag",
+          "category": "satchels",
+          "role": "accessory",
+          "image_url": "/images/Sleek_Leather_Satchel_Bag.jpg",
+          "price": 49.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:134284f77d575d43",
+          "display_name": "Amber Bead Necklace",
+          "category": "necklaces",
+          "role": "accessory",
+          "image_url": "/images/Amber_Bead_Necklace.jpg",
+          "price": 49.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "pair:generated:78cb4f504bd6b71b+generated:42fafe871db32d3b",
+      "garments": [
+        {
+          "product_id": "generated:78cb4f504bd6b71b",
+          "display_name": "Floral Camisole in White",
+          "category": "camisoles",
+          "role": "top",
+          "image_url": "/images/Floral_Camisole_in_White.jpg",
+          "price": 39.9
+        },
+        {
+          "product_id": "generated:42fafe871db32d3b",
+          "display_name": "Navy Fitted Skirt",
+          "category": "skirts",
+          "role": "bottom",
+          "image_url": "/images/Navy_Fitted_Skirt.jpg",
+          "price": 159.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:61527b55764895e5",
+          "display_name": "Felicity Flats in Navy",
+          "category": "flats",
+          "role": "accessory",
+          "image_url": "/images/Felicity_Flats_in_Navy.jpg",
+          "price": 59.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:8ffd2d5026e760a9",
+          "display_name": "Kairos Navy Crossbody Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Kairos_Navy_Crossbody_Bag.jpg",
+          "price": 189.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:6e9e8817599693aa",
+          "display_name": "Southwest Turquoise Necklace",
+          "category": "necklaces",
+          "role": "accessory",
+          "image_url": "/images/Southwest_Turquoise_Necklace.jpg",
+          "price": 129.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "dress:generated:c390e1b58e3ec640",
+      "garments": [
+        {
+          "product_id": "generated:c390e1b58e3ec640",
+          "display_name": "Ginger Lace Trim Gown",
+          "category": "dresses",
+          "role": "dress",
+          "image_url": "/images/Ginger_Lace_Trim_Gown.jpg",
+          "price": 179.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:b2c6f9af0be1f571",
+          "display_name": "Felicita Floral Heels",
+          "category": "heels",
+          "role": "accessory",
+          "image_url": "/images/Felicita_Floral_Heels.jpg",
+          "price": 159.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:a6d4199d4c15b6a8",
+          "display_name": "Polished Pebble Grain Purse",
+          "category": "satchels",
+          "role": "accessory",
+          "image_url": "/images/Polished_Pebble_Grain_Purse.jpg",
+          "price": 189.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:9b02612c55c4f11b",
+          "display_name": "Bella Breeze Hoops",
+          "category": "earrings",
+          "role": "accessory",
+          "image_url": "/images/Bella_Breeze_Hoops.jpg",
+          "price": 39.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "pair:generated:3ca3d15b4bb8967e+generated:0d3488219a763914",
+      "garments": [
+        {
+          "product_id": "generated:3ca3d15b4bb8967e",
+          "display_name": "Gentle Meadow Blouse Sweater",
+          "category": "sweaters",
+          "role": "top",
+          "image_url": "/images/Gentle_Meadow_Blouse_Sweater.jpg",
+          "price": 49.99
+        },
+        {
+          "product_id": "generated:0d3488219a763914",
+          "display_name": "Zephyr Linen Skirt",
+          "category": "skirts",
+          "role": "bottom",
+          "image_url": "/images/Zephyr_Linen_Skirt.jpg",
+          "price": 39.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:9df5d34ba39e3418",
+          "display_name": "Yasmin Lace-Up Ankle Boots",
+          "category": "boots",
+          "role": "accessory",
+          "image_url": "/images/Yasmin_Lace-Up_Ankle_Boots.jpg",
+          "price": 179.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:050577bddec822f2",
+          "display_name": "Ratan Basket Shoulder Bag",
+          "category": "shoulder_bags",
+          "role": "accessory",
+          "image_url": "/images/Ratan_Basket_Shoulder_Bag-small2.jpg",
+          "price": 89.9,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:45a137268c0ba488",
+          "display_name": "Multi-strand Accent Necklace",
+          "category": "necklaces",
+          "role": "accessory",
+          "image_url": "/images/Multi-strand_Accent_Necklace.jpg",
+          "price": 149.99,
+          "slot": "jewelry"
+        }
+      ]
+    },
+    {
+      "key": "dress:generated:6ef51a0d659555b0",
+      "garments": [
+        {
+          "product_id": "generated:6ef51a0d659555b0",
+          "display_name": "Gleaming Satin Gown",
+          "category": "dresses",
+          "role": "dress",
+          "image_url": "/images/Gleaming_Satin_Gown.jpg",
+          "price": 39.99
+        }
+      ],
+      "accessories": [
+        {
+          "product_id": "generated:df2618cb8bf438ab",
+          "display_name": "Opulent Lace-Up Heels",
+          "category": "heels",
+          "role": "accessory",
+          "image_url": "/images/Opulent_Lace-Up_Heels.jpg",
+          "price": 79.99,
+          "slot": "shoes"
+        },
+        {
+          "product_id": "generated:36dad900ed6e5b7e",
+          "display_name": "Olive Canvas Crossbody Bag",
+          "category": "crossbody_bags",
+          "role": "accessory",
+          "image_url": "/images/Olive_Canvas_Crossbody_Bag.jpg",
+          "price": 109.99,
+          "slot": "bag"
+        },
+        {
+          "product_id": "generated:2cb11cdd7e069773",
+          "display_name": "Havana Gold Earrings",
+          "category": "earrings",
+          "role": "accessory",
+          "image_url": "/images/Havana_Gold_Earrings.jpg",
+          "price": 79.99,
+          "slot": "jewelry"
+        }
+      ]
+    }
+  ]
+}

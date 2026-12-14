@@ -9,6 +9,7 @@ node_modules/
 **/node_modules/
 guardrails/traces/
 ui/public/images
+ui/public/kiosk_looks.json
 
 # Memory retriever runtime SQLite database (created at module import time)
 **/context.db

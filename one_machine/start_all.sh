@@ -124,10 +124,12 @@ if [[ ! -d ui/node_modules ]]; then
     npm ci --no-audit --no-fund
 fi
 [[ -e ui/public/images ]] || cp -r shared/images ui/public/images
+cp -f shared/data/kiosk_looks.json ui/public/kiosk_looks.json
 # The page reads its settings when the container starts, so a changed one means a new container.
 page_settings=(
   "VITE_KIOSK_TRY_ON_FRAME=$KIOSK_TRY_ON_FRAME"
   "VITE_KIOSK_PUSH_TO_TALK=$KIOSK_PUSH_TO_TALK"
+  "VITE_KIOSK_LOOKS=$KIOSK_LOOKS"
 )
 page_env=()
 for setting in "${page_settings[@]}"; do page_env+=(-e "$setting"); done
