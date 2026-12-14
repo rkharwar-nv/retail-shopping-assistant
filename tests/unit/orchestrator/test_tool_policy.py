@@ -45,6 +45,7 @@ def test_policy_covers_all_registered_shopping_tools() -> None:
         "remove_cart_item_tool",
         "resolve_conversation_products_tool",
         "search_catalog_tool",
+        "start_try_on_tool",
         "update_cart_items_tool",
         "view_cart_total_tool",
     }
@@ -60,8 +61,11 @@ def test_policy_covers_all_registered_shopping_tools() -> None:
     resolver = SHOPPING_TOOL_POLICIES["resolve_conversation_products_tool"]
     assert resolver.risk == "read"
     assert resolver.allowed_skills_any_of == frozenset(
-        {"cart-management", "outfit-styling", "product-discovery"}
+        {"cart-management", "outfit-styling", "product-discovery", "virtual-try-on"}
     )
+    try_on = SHOPPING_TOOL_POLICIES["start_try_on_tool"]
+    assert try_on.risk == "read"
+    assert try_on.allowed_skills_any_of == frozenset({"virtual-try-on"})
     promotions = SHOPPING_TOOL_POLICIES["check_active_promotions_tool"]
     assert promotions.risk == "read"
     assert promotions.allowed_skills_any_of == frozenset(

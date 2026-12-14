@@ -193,13 +193,25 @@ def build_skill_activation(
     turn_capabilities: CatalogCapabilities,
     tool_loop_control: ToolLoopControlMiddleware,
     input_guardrail_tool_gate: InputGuardrailToolGate | None = None,
+    withheld_skills: Collection[str] = (),
 ):
     """The activation tool and the gate middleware that enforces what it
-    granted, built from the skills registered under `skills_root`."""
+    granted, built from the skills registered under `skills_root`.
+
+    `withheld_skills` are left out of this deployment's selection entirely,
+    for a skill whose only purpose is a tool the deployment does not register.
+    """
 
     from langchain_core.tools import tool
 
     skill_registry = load_shopper_skill_registry(skills_root)
+    # Grants are still checked against the policy for every skill on disk;
+    # withholding narrows what can be selected, not what is validated.
+    skill_tool_grants = {
+        name: skill.tools_granted for name, skill in skill_registry.items()
+    }
+    for name in withheld_skills:
+        skill_registry.pop(name, None)
     skill_activation_input = _skill_activation_input_model(skill_registry)
 
     def _widen_for_tool(
@@ -244,10 +256,7 @@ def build_skill_activation(
             name: skill.description
             for name, skill in skill_registry.items()
         },
-        skill_tool_grants={
-            name: skill.tools_granted
-            for name, skill in skill_registry.items()
-        },
+        skill_tool_grants=skill_tool_grants,
         previous_selected_skills=state.previous_selected_skill_names,
         granted_tool_context={
             "search_catalog_tool": catalog_prompt_section(

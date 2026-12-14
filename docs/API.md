@@ -503,11 +503,12 @@ For streaming endpoints, responses are sent as Server-Sent Events (SSE) with the
 
 ```typescript
 interface StreamingChunk {
-  type: 'progress' | 'media_analysis' | 'content' | 'images' | 'products' | 'metrics' | 'error';
+  type: 'progress' | 'media_analysis' | 'content' | 'images' | 'products' | 'try_on' | 'metrics' | 'error';
   payload:
     | string
     | Record<string, string>
     | ProductSummary[]
+    | TryOnRequest
     | {
         timings: Record<string, number>;
         total_seconds: number;
@@ -526,6 +527,19 @@ interface StreamingChunk {
         agent_diagnostics?: AgentDiagnostics;
       };
   timestamp: number;
+}
+
+// Sent at most once per turn, after `products`, only when the deployment sets
+// TRY_ON_ENABLED=true and the agent chose to start a virtual try-on. Clients
+// without a camera try-on ignore it.
+interface TryOnRequest {
+  garments: {
+    product_id: string;
+    display_name: string;
+    image_url: string;
+    category: string;
+  }[];
+  cycle: boolean;                     // Change garment every few seconds ("which looks best")
 }
 ```
 

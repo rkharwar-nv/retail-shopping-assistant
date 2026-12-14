@@ -16,6 +16,24 @@ export interface KioskCard {
   sizes: string[];
 }
 
+/** A garment on the try-on rack, with the number of its card when it is on screen. */
+export interface KioskGarment {
+  key: string;
+  name: string;
+  imageUrl: string;
+  number: number | null;
+}
+
+export interface KioskTryOn {
+  garments: KioskGarment[];
+  /** Change garment every few seconds, for "which of these looks best". */
+  cycle: boolean;
+  /** Bumped for every request, so asking again starts afresh even with the same garments. */
+  id: number;
+}
+
+export type TryOnAction = "next" | "previous";
+
 export interface KioskScreen {
   state: KioskState;
   /** What the shopper said, once the kiosk has accepted it. */
@@ -27,6 +45,9 @@ export interface KioskScreen {
   cartId: string | null;
   /** Bumped after every reply, since any reply may have changed the cart. */
   cartVersion: number;
+  tryOn: KioskTryOn | null;
+  /** The latest spoken "next" or "previous"; `seq` makes saying it twice count twice. */
+  tryOnStep: { action: TryOnAction; seq: number } | null;
 }
 
 export const initialScreen: KioskScreen = {
@@ -37,6 +58,8 @@ export const initialScreen: KioskScreen = {
   cards: [],
   cartId: null,
   cartVersion: 0,
+  tryOn: null,
+  tryOnStep: null,
 };
 
 type Message = Record<string, unknown>;
@@ -62,6 +85,22 @@ export const cardsFrom = (products: unknown, images: unknown): KioskCard[] => {
       };
     })
     .filter((card) => card.name);
+};
+
+export const garmentsFrom = (garments: unknown, cards: KioskCard[]): KioskGarment[] => {
+  if (!Array.isArray(garments)) return [];
+  return garments
+    .filter((garment): garment is Message => !!garment && typeof garment === "object")
+    .map((garment) => {
+      const name = String(garment.display_name ?? "");
+      return {
+        key: String(garment.product_id ?? name),
+        name,
+        imageUrl: typeof garment.image_url === "string" ? garment.image_url : "",
+        number: cards.find((card) => card.name === name)?.number ?? null,
+      };
+    })
+    .filter((garment) => garment.name && garment.imageUrl);
 };
 
 export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen => {
@@ -92,6 +131,21 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
       if (cartId === screen.cartId) return screen;
       // A new shopper: nothing of the last one stays on screen.
       return { ...initialScreen, state: screen.state, cartId, cartVersion: screen.cartVersion + 1 };
+    }
+    case "try_on": {
+      const garments = garmentsFrom(message.garments, screen.cards);
+      if (!garments.length) return screen;
+      return {
+        ...screen,
+        tryOn: { garments, cycle: Boolean(message.cycle) && garments.length > 1, id: (screen.tryOn?.id ?? 0) + 1 },
+        tryOnStep: null,
+      };
+    }
+    case "try_on_control": {
+      if (!screen.tryOn) return screen;
+      if (message.action === "stop") return { ...screen, tryOn: null, tryOnStep: null };
+      if (message.action !== "next" && message.action !== "previous") return screen;
+      return { ...screen, tryOnStep: { action: message.action, seq: (screen.tryOnStep?.seq ?? 0) + 1 } };
     }
     default:
       return screen;

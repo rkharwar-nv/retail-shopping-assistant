@@ -31,6 +31,7 @@ where these calls sit inside it; [Skills](SKILLS.md) covers who grants what.
 | `check_product_availability_tool` | `read_only_catalog` | **An application stub. No live inventory source** | Registered |
 | `check_active_promotions_tool` | `read_only_promotions` | **An application stub. No live promotions source** | Registered |
 | `get_weather_forecast_tool` | `read_only_weather` | Visual Crossing Timeline; registered only when `WEATHER_ENABLED=true` (off by default), and returns a typed failure when unconfigured or outside the ~15-day horizon | Registered |
+| `start_try_on_tool` | `read_only_screen` | Request-local product evidence; sends one `try_on` stream event for the voice kiosk's camera try-on. Registered only when `TRY_ON_ENABLED=true` (off by default) | Registered |
 
 ## Risk classes
 
@@ -47,6 +48,7 @@ is the grant plus the immutable policy.
 | `mutating_cart` | Changes cart contents | Requires the cart-management grant, valid refs, and service-side success |
 | `read_only_policy` | Reads operator-managed policy content | Never substitute model knowledge for an absent topic |
 | `read_only_promotions` | Reports the deployment's promotion signal | Catalog results and price are never markdown evidence |
+| `read_only_screen` | Changes what the shopper's screen shows; reads no service and writes no state | Only products the turn already holds; never the cart |
 | `future_high_risk` | Checkout, payment, orders, account changes | Not registered. Needs stronger auth, ownership checks, and a confirmation policy first |
 
 ## Skill access matrix
@@ -64,6 +66,7 @@ policy, so an ungranted call fails before its handler.
 | `budget-shopping` | None (`tools_granted: []`) |
 | `store-policy-answers` | `get_store_policy_tool` |
 | `destination-weather` | `get_weather_forecast_tool` |
+| `virtual-try-on` | `resolve_conversation_products_tool`, `start_try_on_tool` |
 
 A multi-intent turn selects every skill it needs in the one activation step.
 "Find shoes and a bag for this outfit under $120 and add the shoes" is outfit
@@ -263,6 +266,22 @@ That reply is stored with the conversation like any other, so check the
 [Visual Crossing storage and sharing terms](https://www.visualcrossing.com/weather-service-terms/)
 against your deployment before enabling it. Disabled, the tool makes no request
 during startup, health checks, or turns.
+
+### `start_try_on_tool`
+
+Registered only when `TRY_ON_ENABLED=true`, and granted to `virtual-try-on`
+alone; off, the skill is withheld from selection too, so a client with no
+camera is never promised a try-on. Takes one to six PRODUCT_REFs the turn
+already holds, in the order to show them, and `compare` for "which looks best".
+
+It keeps the products WearAct can dress (a photo and a category in
+`dresses`, `skirts`, `blouses`, `camisoles`, `sweaters`, `jumpsuits`, or
+`apparel`, the same list as the web UI's try-on buttons) and tells the model,
+by name, which were left out and which refs were unknown. It touches no
+service: the chosen garments leave the turn as one `try_on` stream event (see
+[API.md](API.md)), which the voice kiosk turns into its hands-free camera
+try-on. The event is withdrawn wherever the turn's products are, and is not
+replayed on a retried turn.
 
 ## Extension points
 

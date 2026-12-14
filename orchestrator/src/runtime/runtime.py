@@ -54,6 +54,7 @@ from ..tools.skill_gate import (
 )
 from ..tools.skills import build_skill_activation
 from ..tools.store import build_store_tools
+from ..tools.try_on import build_try_on_tool
 from ..tools.weather import build_weather_tool
 from ..weather import WeatherConfig, build_weather_client
 from .control_signals import (
@@ -347,6 +348,10 @@ class DeepAgentsRuntime(GroundingMixin, ConversationTurnMixin, PromptAssemblyMix
                     ),
                     "timestamp": time.time(),
                 }
+            )
+        if output.try_on:
+            yield json.dumps(
+                {"type": "try_on", "payload": output.try_on, "timestamp": time.time()}
             )
         images = output.retrieved or {}
         yield json.dumps({"type": "images", "payload": images, "timestamp": time.time()})
@@ -769,6 +774,7 @@ class DeepAgentsRuntime(GroundingMixin, ConversationTurnMixin, PromptAssemblyMix
             if termination_reason == "agent_timeout":
                 state.product_results = []
                 state.retrieved = {}
+                state.try_on = None
                 state.response = (
                     "This request took too long to complete. Please retry. If it "
                     "involved a cart change, check your cart first."
@@ -776,6 +782,7 @@ class DeepAgentsRuntime(GroundingMixin, ConversationTurnMixin, PromptAssemblyMix
             elif effects:
                 state.product_results = []
                 state.retrieved = {}
+                state.try_on = None
                 state.response = _committed_effect_receipt(
                     effects,
                     self._safe_read_cart(identity.cart_user_id),
@@ -783,12 +790,14 @@ class DeepAgentsRuntime(GroundingMixin, ConversationTurnMixin, PromptAssemblyMix
             elif effects_unknown:
                 state.product_results = []
                 state.retrieved = {}
+                state.try_on = None
                 state.response = (
                     "Something went wrong before I could confirm this request. "
                     "Please check your cart before retrying, in case a change "
                     "was already applied."
                 )
             else:
+                state.try_on = None
                 fallback_response = _partial_product_results_response(state)
                 state.response = fallback_response or (
                     "I encountered an error while helping with your shopping request. "
@@ -816,6 +825,7 @@ class DeepAgentsRuntime(GroundingMixin, ConversationTurnMixin, PromptAssemblyMix
             ):
                 state.product_results = []
                 state.retrieved = {}
+                state.try_on = None
                 state.response = (
                     self.config.unsafe_message
                     if output_decision.status == "block"
@@ -919,6 +929,11 @@ class DeepAgentsRuntime(GroundingMixin, ConversationTurnMixin, PromptAssemblyMix
         weather_off = not self._weather_is_registered()
         if not weather_off:
             shopping_tools.append(get_weather_forecast_tool)
+        # Off by default for the same reason: only the voice kiosk shows a
+        # try-on, so elsewhere the model must not be able to promise one.
+        try_on_off = not self._try_on_is_registered()
+        if not try_on_off:
+            shopping_tools.append(build_try_on_tool(state, scope))
         validate_registered_tool_names(
             {
                 str(
@@ -927,7 +942,10 @@ class DeepAgentsRuntime(GroundingMixin, ConversationTurnMixin, PromptAssemblyMix
                 )
                 for candidate in shopping_tools
             },
-            disabled=("get_weather_forecast_tool",) if weather_off else (),
+            disabled=(
+                *(("get_weather_forecast_tool",) if weather_off else ()),
+                *(("start_try_on_tool",) if try_on_off else ()),
+            ),
         )
         # Built before the skill gate, which asks it at each model call which
         # tools the turn has finished with.
@@ -948,6 +966,7 @@ class DeepAgentsRuntime(GroundingMixin, ConversationTurnMixin, PromptAssemblyMix
             turn_capabilities,
             tool_loop_control,
             input_guardrail_tool_gate=input_guardrail_tool_gate,
+            withheld_skills=() if self._try_on_is_registered() else ("virtual-try-on",),
         )
 
         agent_tools = [activate_shopper_skills_tool, *shopping_tools]
@@ -1058,6 +1077,11 @@ class DeepAgentsRuntime(GroundingMixin, ConversationTurnMixin, PromptAssemblyMix
         return bool(
             getattr(getattr(self.config, "weather", None), "enabled", False)
         )
+
+    def _try_on_is_registered(self) -> bool:
+        """Whether this deployment gives the model the virtual try-on tool."""
+
+        return bool(getattr(self.config, "try_on_enabled", False))
 
     def _safe_read_cart(self, user_id: int) -> Cart | None:
         """Read the cart for a failure receipt without raising again."""

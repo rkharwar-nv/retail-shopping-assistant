@@ -46,6 +46,7 @@ services:
       - RELAY_ENABLED=${RELAY_ENABLED:-}
       - WEATHER_ENABLED=${WEATHER_ENABLED:-}
       - WEATHER_API_KEY=${WEATHER_API_KEY:-}
+      - TRY_ON_ENABLED=${TRY_ON_ENABLED:-}
       # An empty value fails at startup on purpose, so this one keeps its
       # default; memory is the only store.
       - CHECKPOINT_STORE=${CHECKPOINT_STORE-memory}

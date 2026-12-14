@@ -30,6 +30,8 @@ class Reply:
     text: str = ""
     products: list = field(default_factory=list)
     images: dict = field(default_factory=dict)
+    # {"garments": [...], "cycle": bool} when the assistant started a virtual try-on.
+    try_on: dict | None = None
 
 
 def parse_event(line: str, reply: Reply) -> str | None:
@@ -47,6 +49,8 @@ def parse_event(line: str, reply: Reply) -> str | None:
         reply.products = payload
     elif kind == "images" and isinstance(payload, dict):
         reply.images = payload
+    elif kind == "try_on" and isinstance(payload, dict) and payload.get("garments"):
+        reply.try_on = payload
     elif kind == "error":
         reply.text = reply.text or "I'm sorry, something went wrong. Please ask me again."
     elif kind == "progress" and isinstance(payload, dict) and payload.get("label"):

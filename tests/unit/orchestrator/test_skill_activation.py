@@ -97,6 +97,9 @@ SKILL_TOOL_GRANTS = {
         }
     ),
     "store-policy-answers": frozenset({"get_store_policy_tool"}),
+    "virtual-try-on": frozenset(
+        {"resolve_conversation_products_tool", "start_try_on_tool"}
+    ),
 }
 
 

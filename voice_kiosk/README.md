@@ -146,6 +146,27 @@ two", "add number two in size 4", "start over".
 A real kiosk browser starts without the click: open `/voice?autostart=1` in Chrome started with
 `--kiosk --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required`.
 
+### Trying clothes on by voice
+
+With WearAct running ([virtual_try_on/README.md](../virtual_try_on/README.md)) and the
+orchestrator started with `TRY_ON_ENABLED=true`, the shopper can ask to see clothes on
+themselves:
+
+| Say | What happens |
+| --- | --- |
+| "Hey Avi, show me skirts", then "I want to try on number two" | The camera opens and the screen shows them wearing that skirt |
+| "Try these on, which looks best?" | Every clothing card goes on the rack; the screen changes garment every 10 s |
+| "I want to try a black dress" | The assistant searches, then puts the best match on |
+| "Next", "previous" | Step through the rack (heard by the kiosk itself; no reply is spoken) |
+| "Stop trying on" | Closes the camera and goes back to the cards |
+
+The assistant's `virtual-try-on` skill picks the products
+([docs/SKILLS.md](../docs/SKILLS.md#virtual-try-on)), and the kiosk page streams the camera to
+WearAct through the dev server's `/tryon` route. Shoes, bags and jewelry cannot be tried on, and
+the assistant says so. The browser asks for the camera the first time; the kiosk Chrome flags
+above allow it without asking. While a try-on is on screen, the kiosk waits five minutes rather
+than 90 s before starting over for a new shopper.
+
 ## Day to day
 
 | Task | Command |
@@ -167,6 +188,7 @@ A real kiosk browser starts without the click: open `/voice?autostart=1` in Chro
 | Connected, but nothing is heard | No "Hey Avi": the kiosk ignores speech without it, except for 10 s after it finishes speaking |
 | "I couldn't reach the shop just now" | Orchestrator down or not rebuilt from this branch (`/speech/brief` 404) |
 | Replies read whole product lists | Orchestrator not rebuilt from this branch; the spoken brief is written there |
+| "Try on number two" gets a reply but no camera | The orchestrator lacks `TRY_ON_ENABLED=true` (check `docker exec orchestrator env \| grep TRY_ON`), or WearAct is down (`curl -s localhost:3001/tryon/health`) |
 | Speech server first audio over 1.5 s | WearAct is generating video on the same GPU; use ElevenLabs, or see speech_server/README.md |
 
 ## Not done yet

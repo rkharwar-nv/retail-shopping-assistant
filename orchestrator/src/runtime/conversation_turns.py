@@ -294,6 +294,7 @@ class ConversationTurnMixin:
                 )
                 state.product_results = []
                 state.retrieved = {}
+                state.try_on = None
                 state.agent_diagnostics["final_termination_reason"] = error_code
         finally:
             state.timings["memory"] = state.timings.get("memory", 0.0) + (

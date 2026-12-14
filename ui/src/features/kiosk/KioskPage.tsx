@@ -12,6 +12,7 @@ import React, { useEffect, useState } from "react";
 import { fetchCart } from "../../api/cart";
 import type { CartSnapshot } from "../../types";
 import { KIOSK } from "./config";
+import KioskTryOn from "./KioskTryOn";
 import { formatPrice, sizeRange, type KioskCard, type KioskState } from "./screen";
 import { useKioskAgent } from "./useKioskAgent";
 import "./kiosk.css";
@@ -91,7 +92,9 @@ const KioskPage: React.FC = () => {
       </header>
 
       <main className="kiosk__main">
-        {welcoming ? (
+        {screen.tryOn ? (
+          <KioskTryOn key={screen.tryOn.id} tryOn={screen.tryOn} step={screen.tryOnStep} />
+        ) : welcoming ? (
           <section className="kiosk-welcome">
             <p className="kiosk-welcome__invite">Say “{KIOSK.wakePhrase}” to begin</p>
             <ul className="kiosk-welcome__examples">

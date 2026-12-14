@@ -37,6 +37,7 @@ _TOOL_PROGRESS_LABELS = {
     "check_product_availability_tool": "Checking availability",
     "check_active_promotions_tool": "Checking current promotions",
     "get_weather_forecast_tool": "Checking the weather forecast",
+    "start_try_on_tool": "Getting the try-on ready",
 }
 WRITING_REPLY_LABEL = "Writing your reply"
 CHECKING_MESSAGE_LABEL = "Checking your message"

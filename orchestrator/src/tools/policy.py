@@ -79,6 +79,7 @@ SHOPPING_TOOL_POLICIES: Mapping[str, ToolPolicy] = MappingProxyType(
                     "cart-management",
                     "outfit-styling",
                     "product-discovery",
+                    "virtual-try-on",
                 }
             ),
             risk="read",
@@ -123,6 +124,13 @@ SHOPPING_TOOL_POLICIES: Mapping[str, ToolPolicy] = MappingProxyType(
         # `_one_primary_per_group` already permits.
         "get_weather_forecast_tool": ToolPolicy(
             allowed_skills_any_of=frozenset({"destination-weather"}),
+            risk="read",
+        ),
+        # Read-only: it changes what the screen shows, never the cart. Granted
+        # only to `virtual-try-on`, which a styling or discovery turn selects
+        # beside itself when the shopper asks to see something on.
+        "start_try_on_tool": ToolPolicy(
+            allowed_skills_any_of=frozenset({"virtual-try-on"}),
             risk="read",
         ),
     }

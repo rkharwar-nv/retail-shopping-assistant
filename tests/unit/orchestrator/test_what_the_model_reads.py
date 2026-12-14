@@ -32,6 +32,7 @@ SNAPSHOT_DAY = "Thursday 24 September 2026"
 
 def _built_agent(base_config: Any) -> dict[str, Any]:
     base_config.weather = WeatherConfig(enabled=True)
+    base_config.try_on_enabled = True
     runtime = DeepAgentsRuntime(base_config)
     # The snapshot holds the prompt for an unreachable catalog, so it must not
     # depend on whether a catalog service happens to be running locally.

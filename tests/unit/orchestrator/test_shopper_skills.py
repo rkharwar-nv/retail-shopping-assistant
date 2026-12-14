@@ -19,6 +19,7 @@ REGISTERED_SKILL_PATHS = {
         "product-discovery",
         "catalog-questions",
         "store-policy-answers",
+        "virtual-try-on",
     )
 }
 SKILL_PATH = REGISTERED_SKILL_PATHS["outfit-styling"]
@@ -90,6 +91,16 @@ EXPECTED_SKILL_POLICY = {
         "role": "standalone",
         "exclusive_group": None,
         "tools_granted": ["get_weather_forecast_tool"],
+    },
+    # Standalone for the same reason: "try on a black dress" is selected
+    # beside product-discovery, which finds it; this skill only puts it on.
+    "virtual-try-on": {
+        "role": "standalone",
+        "exclusive_group": None,
+        "tools_granted": [
+            "resolve_conversation_products_tool",
+            "start_try_on_tool",
+        ],
     },
 }
 

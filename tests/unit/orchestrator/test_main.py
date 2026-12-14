@@ -3264,6 +3264,7 @@ class TestDeepAgentsRuntimeRefs:
             "check_active_promotions_tool",
             "get_weather_forecast_tool",
             "check_product_availability_tool",
+            "start_try_on_tool",
         }
         assert "| `load_customer_persona_tool` |" in registry
         assert "| `load_customer_persona_tool` | Planned" in registry

@@ -90,7 +90,7 @@ changing the runtime.
 
 ## Skills
 
-Seven skills are registered. A skill is a markdown file whose frontmatter
+Eight skills are registered. A skill is a markdown file whose frontmatter
 declares its `role`, an optional `exclusive_group`, and the tools it grants —
 which makes the grant an authorization boundary rather than a hint.
 
@@ -103,6 +103,7 @@ which makes the grant an authorization boundary rather than a hint.
 | `cart-management` | standalone | Cart reads, adds, removals, quantity changes |
 | `store-policy-answers` | standalone | Returns, shipping, sizing, payment, gift cards |
 | `destination-weather` | standalone | Conditions at a named place and time |
+| `virtual-try-on` | standalone | Trying clothes on with the voice kiosk's camera (`TRY_ON_ENABLED=true` only) |
 
 The three `product_procedure` primaries are mutually exclusive, so exactly one
 is active per turn. A genuine multi-intent turn activates each skill it needs

@@ -24,6 +24,7 @@ This page is the registry: what exists, what each grants, and how to change one.
 | `budget-shopping` | `orchestrator/skills/shopper/budget-shopping/SKILL.md` | Registered | `modifier` | None | A stated price ceiling or bundle budget |
 | `store-policy-answers` | `orchestrator/skills/shopper/store-policy-answers/SKILL.md` | Registered | `standalone` | Policy lookup | Returns, shipping, sizing, payment, price matching, gift cards |
 | `destination-weather` | `orchestrator/skills/shopper/destination-weather/SKILL.md` | Registered | `standalone` | Daily forecast | Conditions at a named place and time, when no product is asked for |
+| `virtual-try-on` | `orchestrator/skills/shopper/virtual-try-on/SKILL.md` | Registered | `standalone` | Conversation-product resolution, try-on | Trying one garment on, or several to choose between, on the voice kiosk's camera. Selectable only when `TRY_ON_ENABLED=true` |
 
 ## How one is chosen
 
@@ -164,6 +165,21 @@ procedure and so could not see the tool.
 - Granting one tool keeps a weather-only turn far cheaper than a product one.
 - Selected beside `outfit-styling` when the turn also asks what to wear or pack
   there; it is the only skill that grants the forecast tool.
+
+### `virtual-try-on`
+
+Puts clothes on the shopper with the voice kiosk's live camera try-on. It
+picks the products and their order; the kiosk does the video. Off unless the
+deployment sets `TRY_ON_ENABLED=true`, because only the kiosk can show it: off,
+the skill is withheld from selection, not merely left without its tool.
+
+- "Try on number two" resolves one earlier product; "which looks best" passes
+  every candidate in screen order with `compare`, and the kiosk cycles them.
+- A garment not shown yet selects it beside `product-discovery`, which searches
+  first; this skill carries no search.
+- Shoes, bags, jewelry and eyewear cannot be worn and are named, not dropped.
+- It never says how anything looks on the shopper. The model cannot see the
+  camera, so the choice is left to them.
 
 ## Changing a skill
 

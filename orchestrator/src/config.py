@@ -202,6 +202,14 @@ class OrchestratorConfig(BaseModel):
         ),
     )
     weather: WeatherConfig = Field(default_factory=WeatherConfig)
+    try_on_enabled: bool = Field(
+        default=False,
+        description=(
+            "Whether the model is given the virtual try-on tool. Only a client "
+            "that shows the `try_on` event (the voice kiosk) can act on it, and "
+            "only with WearAct running; off, the tool is not registered at all."
+        ),
+    )
     multimodal: bool = Field(..., description="Whether multimodal features are enabled")
     media_input: MediaInputConfig = Field(default_factory=MediaInputConfig)
 
@@ -410,6 +418,7 @@ def load_config(config_path: str | None = None) -> OrchestratorConfig:
         ),
         "expose_agent_diagnostics": _env_bool("EXPOSE_AGENT_DIAGNOSTICS"),
         "relay_enabled": _env_bool("RELAY_ENABLED"),
+        "try_on_enabled": _env_bool("TRY_ON_ENABLED"),
         "guardrails_available": _env_bool("GUARDRAILS_AVAILABLE") is True,
         "guardrails_enabled": _env_bool("GUARDRAILS_ENABLED"),
         "guardrails_client_can_disable": _env_bool("GUARDRAILS_CLIENT_CAN_DISABLE"),

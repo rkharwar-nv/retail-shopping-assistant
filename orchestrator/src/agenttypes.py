@@ -114,6 +114,10 @@ class State(BaseModel):
         default_factory=list,
         description="Structured product summaries returned during the current turn"
     )
+    #: What the virtual try-on tool asked the screen to put on: garments in
+    #: order and whether to cycle. Sent once at the end of the turn and never
+    #: replayed, so a retried turn does not reopen the camera.
+    try_on: dict[str, Any] | None = None
     product_groups: list[dict[str, Any]] = Field(
         default_factory=list,
         description=(

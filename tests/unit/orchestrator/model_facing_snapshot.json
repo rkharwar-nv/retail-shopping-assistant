@@ -23,7 +23,8 @@
     "destination-weather": "What conditions will be like at a place and time. Use whenever the turn needs a forecast. That covers the shopper asking about the weather, heat, rain, or temperature at a destination, including a follow-up about conditions on a trip already under discussion. It also covers a shopper asking what to wear or pack for a named place and date -- then select it together with outfit-styling, which does the dressing but cannot fetch conditions. This is the only skill that can.",
     "outfit-styling": "Customer-facing fashion styling and style-led fashion selection. Use instead of product-discovery when the shopper asks to build, complete, validate, compare, balance, or refine an outfit, or wants a fashion piece chosen for a style or vibe such as a statement piece. Keep using it throughout that active outfit-building thread and any style-led single-piece thread, including terse item-only follow-ups that rely on the active outfit goal. A cart action on its own -- add, remove, change a size -- is not a styling follow-up. Budget-shopping may accompany it only as a modifier. Dressing for a named place and date needs the conditions there, and this skill cannot fetch them, so select destination-weather alongside it.",
     "product-discovery": "General product search, filter-driven browsing, and category exploration as the primary procedure for non-styling requests. Use for standalone search and browse requests. Do not use it inside an active outfit-building or styling thread, even when the current turn asks for one product type. Do not activate alongside outfit-styling; budget-shopping may accompany it only as a modifier.",
-    "store-policy-answers": "Store policy questions about returns, shipping, sizing, payment, price matching, and gift cards. Use when the shopper asks about policies, not products."
+    "store-policy-answers": "Store policy questions about returns, shipping, sizing, payment, price matching, and gift cards. Use when the shopper asks about policies, not products.",
+    "virtual-try-on": "Seeing clothes on the shopper, live on the kiosk's camera. Use whenever the shopper asks to try something on, see it on themselves, see how it would look on them, or put several on to decide which looks best. That covers a product already on screen (\"try on number two\", \"let me try these\"), and a garment not shown yet (\"I want to try a black dress\") -- then select it together with product-discovery, which finds the pieces but cannot put them on. This is the only skill that can."
    },
    "_status": "pending"
   },
@@ -51,7 +52,8 @@
   "check_product_availability_tool",
   "describe_catalog_tool",
   "check_active_promotions_tool",
-  "get_weather_forecast_tool"
+  "get_weather_forecast_tool",
+  "start_try_on_tool"
  ],
  "tools": [
   {
@@ -73,11 +75,12 @@
         "destination-weather",
         "outfit-styling",
         "product-discovery",
-        "store-policy-answers"
+        "store-policy-answers",
+        "virtual-try-on"
        ],
        "type": "string"
       },
-      "maxItems": 7,
+      "maxItems": 8,
       "minItems": 1,
       "title": "Skill Names",
       "type": "array"
@@ -793,6 +796,55 @@
      "shopper_words_naming_the_place"
     ],
     "title": "get_weather_forecast_tool",
+    "type": "object"
+   }
+  },
+  {
+   "description": "Put products on the shopper with the kiosk's live virtual try-on,\n            which shows them on camera wearing the garment. Use ONLY when the\n            shopper asks to try something on, see it on, or see several on to\n            choose between them. Requires a PRODUCT_REF established by search or\n            historical-product resolution. Pass every product to try in one call,\n            in the order to show them; set compare for 'which looks best'. Only\n            clothing can be tried on; the result names anything that cannot.",
+   "handles_validation_error": true,
+   "name": "start_try_on_tool",
+   "response_format": "content_and_artifact",
+   "return_direct": false,
+   "schema": {
+    "$defs": {
+     "_TryOnItemInput": {
+      "properties": {
+       "product_ref": {
+        "description": "PRODUCT_REF established by current-turn search or historical-product resolution.",
+        "title": "Product Ref",
+        "type": "string"
+       }
+      },
+      "required": [
+       "product_ref"
+      ],
+      "title": "_TryOnItemInput",
+      "type": "object"
+     }
+    },
+    "description": "Put products on the shopper with the kiosk's live virtual try-on,\nwhich shows them on camera wearing the garment. Use ONLY when the\nshopper asks to try something on, see it on, or see several on to\nchoose between them. Requires a PRODUCT_REF established by search or\nhistorical-product resolution. Pass every product to try in one call,\nin the order to show them; set compare for 'which looks best'. Only\nclothing can be tried on; the result names anything that cannot.",
+    "properties": {
+     "compare": {
+      "default": false,
+      "description": "True when the shopper wants to see several on to choose between them: the screen then changes garment every few seconds.",
+      "title": "Compare",
+      "type": "boolean"
+     },
+     "items": {
+      "description": "The products to put on, in the order the shopper should see them. One product for 'try this on'; every candidate for 'which looks best'.",
+      "items": {
+       "$ref": "#/$defs/_TryOnItemInput"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "start_try_on_tool",
     "type": "object"
    }
   }

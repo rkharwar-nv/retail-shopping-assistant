@@ -15,6 +15,13 @@ The screen is told what is happening with RTVI server messages:
     {"kind": "progress", "label": "Searching the catalog"}
     {"kind": "reply", "text": ..., "spoken": ..., "products": [...], "images": {...}}
     {"kind": "shopper", "conversation_id": ..., "cart_id": ...}
+    {"kind": "try_on", "garments": [...], "cycle": bool}
+    {"kind": "try_on_control", "action": "next" | "previous" | "stop"}
+
+A try-on is started by the assistant ("try on number two", "which of these looks best").
+While it is on screen, "next", "previous" and "stop trying on" are handled here without
+asking the assistant, and the kiosk waits longer before forgetting a quiet shopper, who
+may simply be looking at themselves.
 """
 
 import asyncio
@@ -65,7 +72,9 @@ SPOKEN_PROGRESS = {
     "Checking availability": "Let me check what's in stock.",
     "Checking current promotions": "Let me see what offers we have.",
     "Checking the weather forecast": "Let me check the weather.",
+    "Getting the try-on ready": "Let me get the mirror ready.",
 }
+TRY_ON_CLOSED = "Certainly. I've closed the try-on."
 WRITING_REPLY = "Writing your reply"
 NEARLY_THERE = "Nearly there."
 MAX_SPOKEN_PROGRESS = 2
@@ -76,12 +85,30 @@ COMMANDS = {
     "goodbye": {"goodbye", "bye", "good bye", "bye bye", "i'm done", "that's it", "thank you goodbye"},
     "help": {"help", "what can you do", "what can i say", "how does this work"},
 }
+# Heard only while a try-on is on screen; otherwise "next" is a question for the assistant.
+# A bare "stop" still means stop talking.
+TRY_ON_COMMANDS = {
+    "next": {"next", "next one", "the next one", "show me the next one", "try the next one", "another one"},
+    "previous": {"previous", "previous one", "the previous one", "go back", "back", "the one before"},
+    "stop": {
+        "stop trying on",
+        "stop the try on",
+        "stop try on",
+        "end the try on",
+        "close the try on",
+        "close the mirror",
+        "done trying on",
+        "i'm done trying on",
+        "take it off",
+    },
+}
 
 
 @dataclass
 class KioskSettings:
     follow_up_seconds: float = 10.0
     idle_reset_seconds: float = 90.0
+    try_on_idle_reset_seconds: float = 300.0
     one_moment_after_seconds: float = 1.5
     nearly_there_after_seconds: float = 4.0
 
@@ -120,11 +147,20 @@ class WaitingWords:
         return line
 
 
-def command_of(text: str) -> str | None:
+def _plain(text: str) -> str:
     said = re.sub(r"[^a-z' ]+", " ", text.lower())
     said = re.sub(r"\s+", " ", said).strip()
-    said = re.sub(r"^(?:please |ok |okay )|(?: please| thanks| thank you)$", "", said).strip()
+    return re.sub(r"^(?:please |ok |okay )|(?: please| thanks| thank you)$", "", said).strip()
+
+
+def command_of(text: str) -> str | None:
+    said = _plain(text)
     return next((name for name, phrases in COMMANDS.items() if said in phrases), None)
+
+
+def try_on_command_of(text: str) -> str | None:
+    said = _plain(text)
+    return next((name for name, phrases in TRY_ON_COMMANDS.items() if said in phrases), None)
 
 
 class KioskConversation(FrameProcessor):
@@ -135,6 +171,7 @@ class KioskConversation(FrameProcessor):
         self._shopper = Shopper()
         # Names of the products on screen, in the order of their numbered cards.
         self._shown: list[str] = []
+        self._trying_on = False
         self._speaking = False
         self._heard_during_speech = False
         self._started_in_window = False
@@ -202,8 +239,11 @@ class KioskConversation(FrameProcessor):
 
         request = text if after_wake is None else after_wake
         command = command_of(request) if request else None
+        try_on_command = try_on_command_of(request) if request and self._trying_on else None
         if not request:
             await self._say(GREETING)
+        elif try_on_command is not None:
+            await self._control_try_on(try_on_command)
         elif command == "stop":
             self._listening_until = time.monotonic() + self._settings.follow_up_seconds
             await self._tell_state("listening")
@@ -248,8 +288,27 @@ class KioskConversation(FrameProcessor):
                     "images": reply.images,
                 }
             )
+            if reply.try_on:
+                self._trying_on = True
+                await self._tell(
+                    {
+                        "kind": "try_on",
+                        "garments": reply.try_on.get("garments", []),
+                        "cycle": bool(reply.try_on.get("cycle")),
+                    }
+                )
         self._last_activity = time.monotonic()
         await self._say(spoken)
+
+    async def _control_try_on(self, action: str):
+        await self._tell({"kind": "try_on_control", "action": action})
+        if action == "stop":
+            self._trying_on = False
+            await self._say(TRY_ON_CLOSED)
+            return
+        # Stepping is silent, and the next "next" needs no wake phrase.
+        self._listening_until = time.monotonic() + self._settings.follow_up_seconds
+        await self._tell_state("listening")
 
     async def _say_after_first_moment(self, waiting: WaitingWords):
         await asyncio.sleep(self._settings.one_moment_after_seconds)
@@ -269,6 +328,7 @@ class KioskConversation(FrameProcessor):
     async def _new_shopper(self):
         self._shopper = Shopper()
         self._shown = []
+        self._trying_on = False
         await self._tell_shopper()
 
     async def _watch_idle(self):
@@ -277,7 +337,10 @@ class KioskConversation(FrameProcessor):
             if self._state == "listening" and not self._listening:
                 await self._tell_state("idle")
             quiet = time.monotonic() - self._last_activity
-            if quiet > self._settings.idle_reset_seconds and not (self._speaking or self._thinking):
+            limit = (
+                self._settings.try_on_idle_reset_seconds if self._trying_on else self._settings.idle_reset_seconds
+            )
+            if quiet > limit and not (self._speaking or self._thinking):
                 logger.info("no one has spoken for a while: new shopper")
                 await self._new_shopper()
                 await self._tell_state("idle")

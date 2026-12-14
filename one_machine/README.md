@@ -135,6 +135,10 @@ Open the pages as `localhost`, because browsers only allow the camera and microp
   you have any black dresses?" Then try "tell me about number two", "add number two in size 4"
   and "start over". The page needs port 3478 forwarded to connect. See
   [voice_kiosk/README.md](../voice_kiosk/README.md#6-open-it-from-your-laptop).
+- **Try on at the kiosk:** after a search, say "Hey Avi, I want to try on number two", or "try
+  these on, which looks best?". Then "next", "previous" and "stop trying on". `make_env.sh` turns
+  this on (`TRY_ON_ENABLED=true`) because WearAct runs on this machine. See
+  [Trying clothes on by voice](../voice_kiosk/README.md#trying-clothes-on-by-voice).
 
 ## Which models: build.nvidia.com or the inference hub
 

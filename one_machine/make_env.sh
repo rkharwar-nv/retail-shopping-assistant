@@ -40,6 +40,11 @@ umask 077
 [[ -f .env ]] && cp -p .env .env.previous
 {
   cat .env.example
+  cat <<'EOF'
+
+# ---- one machine: WearAct runs here, so the kiosk can try clothes on ----
+export TRY_ON_ENABLED="${TRY_ON_ENABLED:-true}"
+EOF
   if [[ -n "$profile" ]]; then
     printf '\n# ---- settings from %s ----\n' "$profile"
     cat "$profile"
