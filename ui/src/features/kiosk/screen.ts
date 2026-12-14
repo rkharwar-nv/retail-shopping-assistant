@@ -9,7 +9,8 @@
  * the bottom shows the looks. A look is a dress, or a top and a bottom, worn together, plus
  * the shoes, bag and jewelry that go with it, which are shown but cannot be worn. Until the
  * shopper asks for something, curated looks cycle; whatever clothing the assistant finds
- * goes on next.
+ * goes on next. "Keep this skirt" keeps one piece on while the other half changes: the tops
+ * the assistant finds next are each worn with it.
  */
 
 import { TRY_ON } from "../tryOn/config";
@@ -23,6 +24,8 @@ export interface KioskCard {
   price: number | null;
   imageUrl: string | null;
   sizes: string[];
+  /** Clothing WearAct can put on; shoes, bags, jewelry and eyewear are shown only. */
+  wearable: boolean;
 }
 
 export interface KioskPiece {
@@ -74,6 +77,8 @@ export interface KioskScreen {
   curated: KioskLook[];
   /** "Stop trying on": the mirror stays closed until clothing is asked for again. */
   mirrorClosed: boolean;
+  /** "Keep this skirt": the piece that stays on while the other half of the outfit changes. */
+  kept: KioskPiece | null;
 }
 
 export const initialScreen: KioskScreen = {
@@ -87,6 +92,7 @@ export const initialScreen: KioskScreen = {
   rack: null,
   curated: [],
   mirrorClosed: false,
+  kept: null,
 };
 
 type Message = Record<string, unknown>;
@@ -115,12 +121,14 @@ export const cardsFrom = (products: unknown, images: unknown): KioskCard[] => {
       const price = product.price as { amount?: unknown } | null | undefined;
       const attributes = (product.attributes ?? {}) as { sizes?: unknown };
       const image = product.image_url ?? product.productUrl ?? imageByName[name];
+      const category = String(product.category ?? (isObject(product.attributes) ? product.attributes.subcategory : "") ?? "");
       return {
         number: index + 1,
         name,
         price: typeof price?.amount === "number" ? price.amount : null,
         imageUrl: typeof image === "string" && image ? image : null,
         sizes: Array.isArray(attributes.sizes) ? attributes.sizes.map(String) : [],
+        wearable: roleOf(category) !== "accessory",
       };
     })
     .filter((card) => card.name);
@@ -218,6 +226,33 @@ const controlRack = (rack: KioskRack | null, action: string): KioskRack | null =
   }
 };
 
+/**
+ * Each look worn with the kept piece in place of its own half: with a skirt kept, every top
+ * found goes on above it. Looks with nothing to pair (a dress) are left out; null when none
+ * pair, so the shopper has moved on and the looks go on as they are.
+ */
+export const keepingPiece = (looks: KioskLook[], kept: KioskPiece): KioskLook[] | null => {
+  const other = kept.role === "top" ? "bottom" : "top";
+  const seen = new Set<string>();
+  const paired: KioskLook[] = [];
+  for (const look of looks) {
+    const partner = look.worn.find((piece) => piece.role === other);
+    if (!partner) continue;
+    const worn = kept.role === "top" ? [kept, partner] : [partner, kept];
+    const key = worn.map((piece) => piece.key).join("+");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    paired.push({ ...look, key, worn, number: partner.number ?? paired.length + 1 });
+  }
+  return paired.length ? paired : null;
+};
+
+/** The assistant's looks, with the kept piece in them when they pair; the keep ends when not. */
+const assistantLooks = (screen: KioskScreen, looks: KioskLook[]): Pick<KioskScreen, "rack" | "kept" | "mirrorClosed"> => {
+  const paired = screen.kept ? keepingPiece(looks, screen.kept) : null;
+  return { rack: rackOf(paired ?? looks, "assistant"), kept: paired ? screen.kept : null, mirrorClosed: false };
+};
+
 const sameWorn = (a: KioskLook, b: KioskLook) =>
   a.worn.length === b.worn.length && a.worn.every((piece, index) => piece.key === b.worn[index].key);
 
@@ -246,7 +281,7 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
       if (!cards.length) return next;
       // Clothing found goes on; shoes, bags and jewelry alone restyle the looks on screen.
       const looks = looksFromProducts(message.products, cards);
-      if (looks.length) return { ...next, rack: rackOf(looks, "assistant"), mirrorClosed: false };
+      if (looks.length) return { ...next, ...assistantLooks(screen, looks) };
       const accessories = piecesFrom(message.products, cards).filter((piece) => piece.role === "accessory");
       if (!screen.rack || !accessories.length) return next;
       return {
@@ -281,6 +316,7 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
             screen.cards
           );
       if (!looks.length) return screen;
+      if (screen.kept) return { ...screen, ...assistantLooks(screen, looks) };
       // One look already on the rack ("stay on the polka-dot one") is a jump to it and a
       // hold; replacing the rack would take the others away.
       const onRack = looks.length === 1 ? (screen.rack?.looks.findIndex((look) => sameWorn(look, looks[0])) ?? -1) : -1;
@@ -289,9 +325,19 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
       }
       return { ...screen, mirrorClosed: false, rack: rackOf(looks, "assistant") };
     }
+    case "keep": {
+      // {role: "top" | "bottom"} keeps that piece of the look on; {role: null} lets it go.
+      const piece = currentLook(screen)?.worn.find((item) => item.role === message.role) ?? null;
+      return { ...screen, kept: piece };
+    }
     case "try_on_control": {
       const action = String(message.action);
-      return { ...screen, rack: controlRack(screen.rack, action), mirrorClosed: screen.mirrorClosed || action === "stop" };
+      return {
+        ...screen,
+        rack: controlRack(screen.rack, action),
+        mirrorClosed: screen.mirrorClosed || action === "stop",
+        kept: action === "stop" ? null : screen.kept,
+      };
     }
     case "try_on_tick": {
       const rack = screen.rack;

@@ -17,6 +17,7 @@ The screen is told what is happening with RTVI server messages:
     {"kind": "shopper", "conversation_id": ..., "cart_id": ...}
     {"kind": "try_on", "looks": [{"garments": [...], "accessories": [...]}], "cycle": bool}
     {"kind": "try_on_control", "action": "next" | "previous" | "hold" | "cycle" | "stop"}
+    {"kind": "keep", "role": "top" | "bottom" | None}  (keep that piece on; None lets it go)
 
 and tells us, as RTVI client messages, which garment the try-on is showing and when the
 talk key or button is held:
@@ -60,7 +61,7 @@ from pipecat.frames.frames import (
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 
-from .references import name_numbered_products, name_worn_look
+from .references import asks_for_more, keep_request, name_numbered_products, name_worn_look
 from .shopping import ShoppingAssistant, Shopper
 from .spoken import written_sizes
 from .wake import strip_wake
@@ -96,6 +97,9 @@ SPOKEN_PROGRESS = {
 }
 TRY_ON_CLOSED = "Certainly. I've closed the try-on."
 ONLY_ONE_ON = "That's the only one on. Say \"try these on\" to see several."
+PIECE_WORD = {"top": "top", "bottom": "skirt"}
+NOTHING_TO_KEEP = "This look is all one piece, so there's no {piece} to keep. Try it with a top and a skirt."
+LET_GO_OF = "Done. The {piece} can change too now."
 WRITING_REPLY = "Writing your reply"
 NEARLY_THERE = "Nearly there."
 MAX_SPOKEN_PROGRESS = 2
@@ -257,6 +261,9 @@ def look_id(look: dict) -> str:
 
 
 def try_on_command_of(text: str) -> str | None:
+    # "Keep this skirt" is not "keep this" (stay on this look): one piece stays, the rest changes.
+    if keep_request(text):
+        return None
     said = _plain(text)
     exact = next((name for name, phrases in TRY_ON_COMMANDS.items() if said in phrases), None)
     if exact is not None:
@@ -337,6 +344,7 @@ class KioskConversation(FrameProcessor):
         after_wake = strip_wake(text)
         request = text if after_wake is None else after_wake
         try_on_command = try_on_command_of(request) if request and self._trying_on else None
+        keeping = keep_request(request) if request and self._trying_on else None
         # Speech that began while the kiosk was talking may be its own voice coming back.
         over_kiosk = self._speaking or self._heard_during_speech
         busy = over_kiosk or self._thinking
@@ -350,7 +358,7 @@ class KioskConversation(FrameProcessor):
             accepted = (
                 after_wake is not None
                 or (in_window and not busy)
-                or (try_on_command is not None and not over_kiosk)
+                or ((try_on_command is not None or keeping is not None) and not over_kiosk)
             )
         await self._tell({"kind": "heard", "text": text, "accepted": accepted})
         if not accepted:
@@ -377,7 +385,35 @@ class KioskConversation(FrameProcessor):
         else:
             self._answer_task = self.create_task(self._answer(request))
 
+    async def _keep(self, query: str) -> str | None:
+        """"Keep this skirt": tell the screen, and turn the words into a request for tops to wear
+        with it. "Let go of the skirt": both halves change again. None when nothing is left to ask."""
+        action, role = keep_request(query) or ("", "")
+        if action == "let_go":
+            await self._tell({"kind": "keep", "role": None})
+            if asks_for_more(query):
+                return query
+            await self._say(LET_GO_OF.format(piece=PIECE_WORD[role]))
+            return None
+        kept = next((piece for piece in self._worn if piece.get("role") == role), None)
+        if kept is None:
+            await self._say(NOTHING_TO_KEEP.format(piece=PIECE_WORD[role]))
+            return None
+        await self._tell({"kind": "keep", "role": role})
+        other = "tops" if role == "bottom" else "skirts"
+        logger.info(f"try-on: keeping the {kept['name']}, showing {other}")
+        if asks_for_more(query):
+            return f"{query.rstrip()} (I'm keeping the {kept['name']} on; show me {other} to wear with it.)"
+        return f"Show me {other} to wear with the {kept['name']}."
+
     async def _answer(self, query: str):
+        # A keep names its piece itself, so "this skirt" is not named a second time below.
+        named = False
+        if self._trying_on and keep_request(query):
+            keep_query = await self._keep(query)
+            if keep_query is None:
+                return
+            query, named = keep_query, True
         await self._tell_state("thinking")
         waiting = WaitingWords(self._settings)
 
@@ -391,7 +427,7 @@ class KioskConversation(FrameProcessor):
         try:
             numbered = name_numbered_products(written_sizes(query), self._shown)
             # "Add number two" names its card; only an unnumbered "this one" means the worn garment.
-            if numbered == written_sizes(query) and self._trying_on:
+            if numbered == written_sizes(query) and self._trying_on and not named:
                 numbered = name_worn_look(numbered, self._worn, self._accessories)
             query = numbered
             reply = await self._assistant.ask(self._shopper, query, on_progress)

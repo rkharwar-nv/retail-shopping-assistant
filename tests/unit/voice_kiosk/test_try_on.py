@@ -361,3 +361,80 @@ def test_the_outfit_and_an_accessory_together_are_both_named():
 
 def test_looking_for_something_is_not_this_look():
     assert name_worn_look("Look for black boots", OUTFIT_WORN, []) == "Look for black boots"
+
+
+@pytest.mark.parametrize(
+    "said, expected",
+    [
+        ("Keep this skirt", ("keep", "bottom")),
+        ("Okay, keep the skirt and let's see how it goes with other tops", ("keep", "bottom")),
+        ("I'll stick with this top, show me skirts", ("keep", "top")),
+        ("Keep the bottom", ("keep", "bottom")),
+        ("Let go of the skirt", ("let_go", "bottom")),
+        ("Keep this one", None),
+        ("Keep going", None),
+    ],
+)
+def test_keep_requests(said, expected):
+    from voice_kiosk.agent.references import keep_request
+
+    assert keep_request(said) == expected
+
+
+def test_keep_this_skirt_is_not_stay_on_this():
+    assert try_on_command_of("Keep this skirt") is None
+    assert try_on_command_of("Keep this one") == "hold"
+
+
+def _wearing_outfit():
+    kiosk, told, said, assistant = _kiosk(Reply(text="Here are some tops."))
+    kiosk.screen_wearing("Navy Lace-Up Sweater Blouse with the Crisp Cotton Midi Skirt", SHOWN_WITH, 16, OUTFIT_WORN)
+    return kiosk, told, said, assistant
+
+
+def test_keep_this_skirt_keeps_it_on_screen_and_asks_for_tops_to_wear_with_it():
+    kiosk, told, _, assistant = _wearing_outfit()
+
+    asyncio.run(kiosk._answer("Keep this skirt"))
+
+    assert {"kind": "keep", "role": "bottom"} in told
+    assert assistant.asked[-1] == "Show me tops to wear with the Crisp Cotton Midi Skirt."
+
+
+def test_keep_this_top_with_more_said_passes_it_on_with_the_top_named():
+    kiosk, told, _, assistant = _wearing_outfit()
+
+    asyncio.run(kiosk._answer("Keep this top and show me something in black"))
+
+    assert {"kind": "keep", "role": "top"} in told
+    assert assistant.asked[-1] == (
+        "Keep this top and show me something in black"
+        " (I'm keeping the Navy Lace-Up Sweater Blouse on; show me skirts to wear with it.)"
+    )
+
+
+def test_nothing_to_keep_in_a_dress():
+    kiosk, told, said, assistant = _kiosk(Reply(text="unused"))
+    kiosk.screen_wearing("Black Wrap Dress", [], 3, [{"name": "Black Wrap Dress", "role": "dress"}])
+
+    asyncio.run(kiosk._answer("Keep this skirt"))
+
+    assert assistant.asked == [] and not [m for m in told if m["kind"] == "keep"]
+    assert "no skirt to keep" in said[-1]
+
+
+def test_let_go_of_the_skirt_frees_it_without_asking_the_assistant():
+    kiosk, told, said, assistant = _wearing_outfit()
+
+    asyncio.run(kiosk._answer("Let go of the skirt"))
+
+    assert told[-1] == {"kind": "keep", "role": None}
+    assert assistant.asked == [] and "skirt can change" in said[-1]
+
+
+def test_keep_needs_no_wake_phrase_while_trying_on():
+    kiosk, told, _, _ = _wearing_outfit()
+
+    asyncio.run(kiosk._heard("Keep this skirt"))
+
+    assert told[0] == {"kind": "heard", "text": "Keep this skirt", "accepted": True}

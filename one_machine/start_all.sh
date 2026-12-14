@@ -91,7 +91,13 @@ if [[ ! -x .local-run/voice-venv/bin/python ]]; then
   uv venv -q --python 3.12 .local-run/voice-venv
   uv pip install -q --python .local-run/voice-venv/bin/python -r voice_kiosk/agent/requirements.txt
 fi
-if pgrep -f '^.local-run/voice-venv/bin/python -m voice_kiosk.agent.bot' > /dev/null; then
+agent_pattern='^.local-run/voice-venv/bin/python -m voice_kiosk.agent.bot'
+# Just after `pkill`, the old agent is still shutting down: wait for it to go, not mistake it for running.
+for _ in $(seq 20); do
+  pgrep -f "$agent_pattern" > /dev/null && ! port_open 7860 || break
+  sleep 0.5
+done
+if pgrep -f "$agent_pattern" > /dev/null; then
   echo "already running"
 else
   eleven_file="${ELEVENLABS_ENV_FILE:-}"

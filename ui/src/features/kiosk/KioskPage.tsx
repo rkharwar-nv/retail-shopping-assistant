@@ -16,7 +16,15 @@ import { KIOSK } from "./config";
 import KioskTalk, { invitation } from "./KioskTalk";
 import KioskTryOn from "./KioskTryOn";
 import KioskStrip from "./KioskStrip";
-import { formatPrice, sizeRange, type KioskCard, type KioskRack, type KioskScreen, type KioskState } from "./screen";
+import {
+  formatPrice,
+  sizeRange,
+  type KioskCard,
+  type KioskPiece,
+  type KioskRack,
+  type KioskScreen,
+  type KioskState,
+} from "./screen";
 import { useKioskAgent } from "./useKioskAgent";
 import "./kiosk.css";
 
@@ -40,6 +48,9 @@ const Card: React.FC<{ card: KioskCard }> = ({ card }) => (
       <p className="kiosk-card__meta">
         {card.price !== null && <span className="kiosk-card__price">{formatPrice(card.price)}</span>}
         {sizeRange(card.sizes) && <span>{sizeRange(card.sizes)}</span>}
+      </p>
+      <p className={`kiosk-card__try-on${card.wearable ? "" : " kiosk-card__try-on--no"}`}>
+        {card.wearable ? "Can be tried on" : "Shown only: can't be tried on"}
       </p>
     </div>
   </article>
@@ -91,12 +102,15 @@ const Captions: React.FC<{ screen: KioskScreen; hint: string | null }> = ({ scre
 );
 
 /** What the shopper can say about the mirror right now. */
-const mirrorHint = (rack: KioskRack): string =>
-  rack.looks.length < 2
-    ? "“Add this to my bag”, “show me something else”, “stop trying on”"
-    : rack.cycling
-      ? "“Stay on this”, “next”, “try a cream sweater with a black skirt”"
-      : "“Next”, “previous”, “keep going”, “add this outfit in size 6”";
+const mirrorHint = (rack: KioskRack, kept: KioskPiece | null): string => {
+  const twoPiece = (rack.looks[rack.index]?.worn.length ?? 0) > 1;
+  if (kept) return `“Next”, “add this outfit”, “let go of the ${kept.role === "top" ? "top" : "skirt"}”`;
+  if (twoPiece && !rack.cycling) return "“Keep this skirt”, “keep this top”, “add this outfit in size 6”";
+  if (rack.looks.length < 2) return "“Add this to my bag”, “show me something else”, “stop trying on”";
+  return rack.cycling
+    ? "“Stay on this”, “next”, “try a cream sweater with a black skirt”"
+    : "“Next”, “previous”, “keep this skirt”, “add this outfit in size 6”";
+};
 
 const KioskPage: React.FC = () => {
   const { screen, started, start, error, audioRef, advanceTryOn, talk } = useKioskAgent();
@@ -117,8 +131,14 @@ const KioskPage: React.FC = () => {
         <>
           <main className="kiosk__main kiosk__main--mirror">
             <KioskTryOn rack={rack} onCycle={advanceTryOn}>
+              {screen.kept && (
+                <div className="kiosk-mirror__kept">
+                  <img src={screen.kept.imageUrl} alt="" />
+                  <span>Keeping the {screen.kept.name}</span>
+                </div>
+              )}
               <div className="kiosk-mirror__overlay">
-                <Captions screen={screen} hint={mirrorHint(rack)} />
+                <Captions screen={screen} hint={mirrorHint(rack, screen.kept)} />
                 <KioskTalk {...talk} />
               </div>
             </KioskTryOn>

@@ -41,5 +41,5 @@ export const KIOSK = {
    */
   looks: import.meta.env.VITE_KIOSK_LOOKS || "curated",
   looksUrl: "/kiosk_looks.json",
-  examples: ["Try a cream sweater with a black skirt", "Show me black dresses", "Add this outfit in size 6"],
+  examples: ["Try a cream sweater with a black skirt", "Keep this skirt, show me tops", "Add this outfit in size 6"],
 };

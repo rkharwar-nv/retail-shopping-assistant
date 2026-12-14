@@ -179,6 +179,26 @@ and rerun `start_all.sh`, which copies it to the page. `--check` reports a stale
 writing. With `KIOSK_LOOKS="off"` in [one_machine/wearact.env](../one_machine/wearact.env),
 the kiosk opens on the welcome screen and the mirror waits for the first request.
 
+### What can be tried on
+
+WearAct puts on clothing only, one top, one bottom or one dress at a time (a top and a skirt
+together through one combined picture). Everything else in the catalog is shown beside the
+look, labelled "shown, not tried on" in the strip and "Shown only: can't be tried on" on its
+card, and the assistant says so when asked to try it on.
+
+| Catalog category | Items | On the mirror |
+| --- | --- | --- |
+| Dresses, jumpsuits | 34 | Worn, as a whole look |
+| Blouses, sweaters, camisoles | 29 | Worn, alone or with a skirt |
+| Skirts | 39 | Worn, alone or with a top |
+| Heels, flats, boots, sandals | 34 | Shown beside the look |
+| Crossbody, shoulder, tote, travel bags, satchels, clutches | 30 | Shown beside the look |
+| Earrings, necklaces, bracelets | 20 | Shown beside the look |
+| Sunglasses | 29 | Shown beside the look |
+
+WearAct also handles jackets, coats, shirts, trousers, jeans and shorts, but the catalog has
+none. Hats, scarves and watches are not supported by WearAct at all.
+
 ### Trying clothes on by voice
 
 With WearAct running ([virtual_try_on/README.md](../virtual_try_on/README.md)) and the
@@ -191,6 +211,7 @@ themselves:
 | "Try these on, which looks best?" | Every clothing card goes on the rack; with several, the mirror changes look every 10 s |
 | "I want to try a black dress" | The assistant searches, then puts the best match on |
 | "Try a cream sweater with a black skirt" | The assistant searches for both and puts tops and skirts on together, as outfits |
+| "Keep this skirt", "I'll stick with this top" | That piece stays on, and the assistant finds the other half: each top it finds is worn with the kept skirt. A "Keeping the …" label shows on the mirror; "let go of the skirt" ends it, and so does asking for a dress |
 | "Complete the look", "what shoes go with this?" | Matching shoes, a bag or jewelry appear beside the look being worn |
 | "Add this outfit in size 6", "just the skirt", "add the bag too" | The kiosk tells the assistant which pieces are on screen, so the right ones go in the cart |
 | "Stay on this", "keep going" | Stop or restart the automatic changes |

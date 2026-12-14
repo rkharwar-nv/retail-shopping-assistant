@@ -175,4 +175,51 @@ describe("kiosk screen", () => {
     expect(sizeRange(["S", "M"])).toBe("Sizes S, M");
     expect(sizeRange(["onesize"])).toBe("");
   });
+
+  describe("keep this skirt", () => {
+    const CREAM = product("Cream Cable Sweater", "sweaters");
+    const SATIN = product("Satin Effect Midi Skirt", "skirts");
+    const outfitOn = () => run({ kind: "curated", looks: CURATED.looks }, { kind: "try_on_control", action: "hold" });
+
+    it("keeps the skirt on and wears each top found with it", () => {
+      const kept = applyMessage(outfitOn(), { kind: "keep", role: "bottom" });
+      expect(kept.kept.name).toBe("Crisp Cotton Midi Skirt");
+
+      const screen = applyMessage(kept, reply(CREAM, BLOUSE, DRESS, SATIN, HEELS));
+      expect(screen.rack.looks.map((look) => look.worn.map((piece) => piece.name))).toEqual([
+        ["Cream Cable Sweater", "Crisp Cotton Midi Skirt"],
+        ["Navy Lace-Up Sweater Blouse", "Crisp Cotton Midi Skirt"],
+      ]);
+      expect(screen.rack.looks[0].accessories.map((piece) => piece.name)).toEqual(["Noir Strappy Heels"]);
+      expect(screen.kept.name).toBe("Crisp Cotton Midi Skirt");
+    });
+
+    it("keeps the top and wears each skirt with it, also from the assistant's try-on", () => {
+      const kept = applyMessage(outfitOn(), { kind: "keep", role: "top" });
+      const screen = applyMessage(kept, { kind: "try_on", looks: [{ garments: [SATIN] }, { garments: [CREAM, SKIRT] }] });
+      expect(screen.rack.looks.map((look) => look.worn.map((piece) => piece.name))).toEqual([
+        ["Navy Lace-Up Sweater Blouse", "Satin Effect Midi Skirt"],
+        ["Navy Lace-Up Sweater Blouse", "Crisp Cotton Midi Skirt"],
+      ]);
+    });
+
+    it("lets go when the shopper moves on to something that does not pair", () => {
+      const kept = applyMessage(outfitOn(), { kind: "keep", role: "bottom" });
+      const screen = applyMessage(kept, reply(DRESS, VELVET));
+      expect(screen.kept).toBeNull();
+      expect(screen.rack.looks.map((look) => look.worn[0].name)).toEqual(["Black Satin Lace-Up Dress", "Vivacious Velvet Dress"]);
+    });
+
+    it("lets go on request, on stop, and keeps nothing from a dress", () => {
+      const kept = applyMessage(outfitOn(), { kind: "keep", role: "bottom" });
+      expect(applyMessage(kept, { kind: "keep", role: null }).kept).toBeNull();
+      expect(applyMessage(kept, { kind: "try_on_control", action: "stop" }).kept).toBeNull();
+      const dress = run({ kind: "curated", looks: [{ key: "d", garments: [VELVET] }] });
+      expect(applyMessage(dress, { kind: "keep", role: "bottom" }).kept).toBeNull();
+    });
+  });
+
+  it("marks which cards can be tried on and which are shown only", () => {
+    expect(cardsFrom([DRESS, SKIRT, HEELS, BAG], {}).map((card) => card.wearable)).toEqual([true, true, false, false]);
+  });
 });

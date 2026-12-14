@@ -42,7 +42,7 @@ OUTFIT = re.compile(r"\b(?:outfits?|(?:this|the|that|whole) look|both|everything
 #: Words for one piece of an outfit, by the role the screen gives it.
 PIECE_WORDS = {
     "top": re.compile(r"\b(?:top|blouse|sweater|jumper|shirt|camisole|cami)\b", re.IGNORECASE),
-    "bottom": re.compile(r"\bskirt\b", re.IGNORECASE),
+    "bottom": re.compile(r"\b(?:skirt|bottoms?)\b", re.IGNORECASE),
 }
 #: Words for the accessories shown beside a look, by the catalog categories they cover.
 ACCESSORY_WORDS = [
@@ -60,6 +60,46 @@ _NOTHING = re.compile(r"(?!)")
 
 def _the(names: list[str]) -> str:
     return " and the ".join(names)
+
+
+_PIECE = r"(?P<piece>skirts?|bottoms?|tops?|blouses?|sweaters?|jumpers?|shirts?|cami(?:sole)?s?)"
+#: "Keep this skirt", "I'll stick with the top": that piece stays on while the other half changes.
+KEEP = re.compile(
+    rf"\b(?:keep|keeping|stick with|stay with|hold on to|hang on to)\s+(?:this|the|that|my|these)\s+{_PIECE}\b",
+    re.IGNORECASE,
+)
+#: "Let go of the skirt": both halves change again.
+LET_GO = re.compile(
+    rf"\b(?:let go of|drop|forget|stop keeping|don'?t keep|do not keep|lose)\s+(?:this|the|that|my)\s+{_PIECE}\b",
+    re.IGNORECASE,
+)
+#: What is left once the keep is said, when the shopper asked for nothing else.
+_FILLER = re.compile(
+    r"\b(?:ok(?:ay)?|so|please|and|but|just|now|on|i|i'll|i will|want|to|let's|lets|you|can|could|"
+    r"see|how|it|goes|go|looks?|with|what|show|me|the|a|some|other|others|different|instead|one|ones)\b",
+    re.IGNORECASE,
+)
+
+
+def role_of_word(word: str) -> str:
+    return "bottom" if re.match(r"skirt|bottom", word, re.IGNORECASE) else "top"
+
+
+def keep_request(text: str) -> tuple[str, str] | None:
+    """("keep", role) for "keep this skirt", ("let_go", role) for "let go of the skirt", else None."""
+    for action, words in (("let_go", LET_GO), ("keep", KEEP)):
+        match = words.search(text)
+        if match:
+            return action, role_of_word(match.group("piece"))
+    return None
+
+
+def asks_for_more(text: str) -> bool:
+    """Whether a keep or let-go also asked for something ("...and show me red tops")."""
+    rest = LET_GO.sub(" ", KEEP.sub(" ", text))
+    rest = re.sub(r"[^\w' ]+", " ", _FILLER.sub(" ", rest))
+    words = [word for word in rest.split() if not re.fullmatch(r"tops?|skirts?|bottoms?|this|that|too", word, re.I)]
+    return len(words) > 0
 
 
 #: "Add it to my bag" is the cart, not a handbag.

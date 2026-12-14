@@ -137,6 +137,17 @@
   line-height: 1.25;
 }
 
+.kiosk-card__try-on {
+  margin: 0.4rem 0 0;
+  font-size: 1rem;
+  color: var(--kiosk-accent);
+}
+
+.kiosk-card__try-on--no {
+  color: var(--kiosk-muted);
+  font-style: italic;
+}
+
 .kiosk-card__meta {
   margin: 0;
   display: flex;
@@ -434,6 +445,29 @@
   font-weight: 600;
 }
 
+/* "Keeping the White Skirt", under what is on. */
+.kiosk-mirror__kept {
+  position: absolute;
+  top: 5.2rem;
+  left: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 1rem 0.4rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--kiosk-accent);
+  background: rgba(18, 17, 16, 0.6);
+  backdrop-filter: blur(8px);
+  font-size: 1.15rem;
+}
+
+.kiosk-mirror__kept img {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .kiosk-mirror__wearing small {
   font-size: 1.1rem;
   font-weight: 400;
@@ -576,12 +610,21 @@
 
 .kiosk-strip__style-label {
   align-self: center;
+  display: flex;
+  gap: 0.4rem;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-size: 0.85rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--kiosk-muted);
+}
+
+.kiosk-strip__style-label small {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  opacity: 0.8;
 }
 
 @media (orientation: portrait) {

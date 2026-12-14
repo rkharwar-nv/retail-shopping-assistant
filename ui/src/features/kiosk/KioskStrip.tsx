@@ -31,7 +31,10 @@ const Look: React.FC<{ look: KioskLook; current: boolean }> = ({ look, current }
         ))}
         {look.accessories.length > 0 && (
           <>
-            <li className="kiosk-strip__style-label">Style it with</li>
+            <li className="kiosk-strip__style-label">
+              Style it with
+              <small>shown, not tried on</small>
+            </li>
             {look.accessories.map((piece) => (
               <Piece key={piece.key} piece={piece} />
             ))}
