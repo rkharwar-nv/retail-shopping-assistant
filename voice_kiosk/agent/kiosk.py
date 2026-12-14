@@ -18,6 +18,9 @@ The screen is told what is happening with RTVI server messages:
     {"kind": "try_on", "garments": [...], "cycle": bool}
     {"kind": "try_on_control", "action": "next" | "previous" | "hold" | "cycle" | "stop"}
 
+and tells us, as an RTVI client message, which garment the try-on is showing:
+    try_on_wearing {"product_id": ..., "name": ...}   (name null once it closes)
+
 A try-on is started by the assistant ("try on number two", "which of these looks best").
 Several garments change by themselves on screen. While it is open, "stay on this", "keep
 going", "next", "previous" and "stop trying on" are handled here without asking the
@@ -46,7 +49,7 @@ from pipecat.frames.frames import (
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 
-from .references import name_numbered_products
+from .references import name_numbered_products, name_worn_product
 from .shopping import ShoppingAssistant, Shopper
 from .spoken import written_sizes
 from .wake import strip_wake
@@ -241,6 +244,8 @@ class KioskConversation(FrameProcessor):
         self._trying_on = False
         # Product ids on the try-on rack, in order.
         self._rack: list[str] = []
+        # The garment the screen says is on now; it cycles and steps without asking us.
+        self._wearing: str | None = None
         self._speaking = False
         self._heard_during_speech = False
         self._started_in_window = False
@@ -340,7 +345,11 @@ class KioskConversation(FrameProcessor):
 
         one_moment = self.create_task(self._say_after_first_moment(waiting))
         try:
-            query = name_numbered_products(written_sizes(query), self._shown)
+            numbered = name_numbered_products(written_sizes(query), self._shown)
+            # "Add number two" names its card; only an unnumbered "this one" means the worn garment.
+            if numbered == written_sizes(query) and self._trying_on:
+                numbered = name_worn_product(numbered, self._wearing)
+            query = numbered
             reply = await self._assistant.ask(self._shopper, query, on_progress)
             spoken = await self._assistant.brief(reply, query) if reply.text else TROUBLE
         except Exception as error:  # noqa: BLE001 - the shopper hears an apology instead.
@@ -377,7 +386,7 @@ class KioskConversation(FrameProcessor):
         logger.info(f"try-on: {action}")
         if action == "stop":
             await self._tell({"kind": "try_on_control", "action": action})
-            self._trying_on = False
+            self._trying_on, self._wearing = False, None
             await self._say(TRY_ON_CLOSED)
             return
         if len(self._rack) < 2 and action in ("next", "previous", "cycle"):
@@ -406,8 +415,13 @@ class KioskConversation(FrameProcessor):
     async def _new_shopper(self):
         self._shopper = Shopper()
         self._shown = []
-        self._trying_on = False
+        self._trying_on, self._wearing = False, None
         await self._tell_shopper()
+
+    def screen_wearing(self, name: str | None):
+        """The screen's report of the garment on in the try-on, or None when it closed."""
+        self._wearing = name or None
+        logger.info(f"try-on: wearing {self._wearing}")
 
     async def _watch_idle(self):
         while True:

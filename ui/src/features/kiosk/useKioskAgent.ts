@@ -90,5 +90,20 @@ export const useKioskAgent = () => {
   /** The try-on's cycle timer: the next garment, if it is still cycling. */
   const advanceTryOn = useCallback(() => dispatch({ type: "message", message: { kind: "try_on_tick" } }), []);
 
+  // The screen alone knows which garment the try-on shows, since it cycles and steps by
+  // itself; the agent needs it to know what "add this one" means.
+  const tryOn = screen.tryOn;
+  const wearing = tryOn ? (tryOn.garments[tryOn.index] ?? null) : null;
+  useEffect(() => {
+    try {
+      clientRef.current?.sendClientMessage("try_on_wearing", {
+        product_id: wearing?.key ?? null,
+        name: wearing?.name ?? null,
+      });
+    } catch {
+      // Not connected; the next garment change reports again.
+    }
+  }, [wearing?.key, wearing?.name]);
+
   return { screen, started, start, error, audioRef, advanceTryOn };
 };

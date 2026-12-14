@@ -16,6 +16,7 @@ from voice_kiosk.agent.kiosk import (  # noqa: E402
     command_of,
     try_on_command_of,
 )
+from voice_kiosk.agent.references import name_worn_product  # noqa: E402
 from voice_kiosk.agent.shopping import Reply, parse_events  # noqa: E402
 
 GARMENTS = [{"product_id": "dress-1", "display_name": "Black Wrap Dress", "image_url": "/images/d.jpg"}]
@@ -212,6 +213,46 @@ def test_the_assistant_putting_on_one_garment_from_the_rack_keeps_the_rack():
     assert kiosk._rack == ["dress-1", "dress-2", "dress-3", "dress-4"]
     assert _controls(told) == ["next"]
     assert ONLY_ONE_ON not in said
+
+
+@pytest.mark.parametrize(
+    "said, sent",
+    [
+        # Heard at the kiosk on 2026-12-14; the assistant asked which of four dresses.
+        (
+            "Okay, can we add this one to cart?",
+            "Okay, can we add this one to cart? (I mean the Black Wrap Dress, which I'm trying on now.)",
+        ),
+        ("Add it in size 6", "Add it in size 6 (I mean the Black Wrap Dress, which I'm trying on now.)"),
+        ("Show me skirts", "Show me skirts"),
+    ],
+)
+def test_this_one_means_the_garment_being_worn(said, sent):
+    assert name_worn_product(said, "Black Wrap Dress") == sent
+    assert name_worn_product(said, None) == said
+
+
+def _asked_while_wearing(query: str, trying_on: bool = True) -> str:
+    kiosk, _, _, assistant = _kiosk(Reply(text="Added."))
+    kiosk._shown = ["Black Satin Lace-Up Dress", "Vivacious Velvet Dress"]
+    kiosk._trying_on, kiosk._rack = trying_on, ["dress-1", "dress-2"]
+    kiosk.screen_wearing("Vivacious Velvet Dress")
+    asyncio.run(kiosk._answer(query))
+    return assistant.asked[-1]
+
+
+def test_the_assistant_is_told_which_garment_this_one_is():
+    assert _asked_while_wearing("add this one to my bag").endswith(
+        "(I mean the Vivacious Velvet Dress, which I'm trying on now.)"
+    )
+
+
+def test_a_numbered_card_wins_over_the_worn_garment():
+    assert _asked_while_wearing("add number one to my bag") == "add the Black Satin Lace-Up Dress to my bag"
+
+
+def test_this_one_is_left_alone_once_the_try_on_is_closed():
+    assert _asked_while_wearing("add this one to my bag", trying_on=False) == "add this one to my bag"
 
 
 def test_a_new_shopper_ends_the_try_on():

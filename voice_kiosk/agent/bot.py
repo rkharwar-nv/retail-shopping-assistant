@@ -102,6 +102,11 @@ async def bot(runner_args: RunnerArguments):
         async def on_client_ready(_rtvi):
             await conversation.screen_ready()
 
+        @task.rtvi.event_handler("on_client_message")
+        async def on_client_message(_rtvi, message):
+            if message.type == "try_on_wearing" and isinstance(message.data, dict):
+                conversation.screen_wearing(message.data.get("name"))
+
         @transport.event_handler("on_client_disconnected")
         async def on_client_disconnected(_transport, _client):
             await task.cancel()

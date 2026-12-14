@@ -22,6 +22,21 @@ ORDINAL = re.compile(
 )
 
 
+#: "This one", "add it": during a try-on, the garment the shopper is wearing on screen.
+WORN = re.compile(r"\b(?:this|it|that one|that dress)\b", re.IGNORECASE)
+
+
+def name_worn_product(text: str, worn: str | None) -> str:
+    """Say which garment 'this one' is, when the shopper is wearing it in the try-on.
+
+    The screen cycles and steps through the rack by itself, so only it knows which garment is
+    on; without the name, the assistant has the whole rack to choose from and has to ask.
+    """
+    if not worn or not WORN.search(text):
+        return text
+    return f"{text.rstrip()} (I mean the {worn}, which I'm trying on now.)"
+
+
 def _position(word: str, count: int) -> int | None:
     word = word.lower()
     if word == "last":
