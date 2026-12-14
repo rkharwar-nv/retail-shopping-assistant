@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { expect, test } from "vitest";
-import { frameSizeFor, LANDSCAPE_FRAME, PORTRAIT_FRAME, TRY_ON } from "./config";
+import { frameSizeFor, LANDSCAPE_FRAME, parseFrameSetting, PORTRAIT_FRAME, TRY_ON } from "./config";
 import { SocketLike, TryOnStatus, TryOnStream } from "./tryOnStream";
 
 class FakeSocket implements SocketLike {
@@ -189,8 +189,20 @@ test("A landscape session starts and changes garments at 832x480, the size WearA
   expect(change).toMatchObject({ type: "change_garment", width: 832, height: 480 });
 });
 
-test("The frame follows the screen: landscape on a wide screen, portrait otherwise", () => {
-  expect(frameSizeFor(1920, 1080)).toEqual({ width: 832, height: 480 });
-  expect(frameSizeFor(1080, 1920)).toEqual({ width: 480, height: 832 });
-  expect(frameSizeFor(1000, 1000)).toEqual(PORTRAIT_FRAME);
+test("Auto picks WearAct's trained shape closest to the try-on box", () => {
+  expect(frameSizeFor(1520, 830)).toEqual({ width: 832, height: 480 }); // 16:9 screen, rack beside
+  expect(frameSizeFor(1100, 800)).toEqual({ width: 736, height: 544 }); // 4:3 screen
+  expect(frameSizeFor(1000, 1000)).toEqual({ width: 640, height: 640 });
+  expect(frameSizeFor(1080, 1500)).toEqual({ width: 544, height: 736 });
+  expect(frameSizeFor(1080, 1700)).toEqual(PORTRAIT_FRAME); // portrait kiosk
+  expect(frameSizeFor(0, 0)).toEqual(PORTRAIT_FRAME);
+});
+
+test("The frame setting is auto or a trained shape; anything else is refused", () => {
+  expect(parseFrameSetting(undefined)).toBe("auto");
+  expect(parseFrameSetting(" Auto ")).toBe("auto");
+  expect(parseFrameSetting("832x480")).toEqual(LANDSCAPE_FRAME);
+  expect(parseFrameSetting("736X544")).toEqual({ width: 736, height: 544 });
+  expect(parseFrameSetting("1920x1080")).toBeNull();
+  expect(parseFrameSetting("landscape")).toBeNull();
 });

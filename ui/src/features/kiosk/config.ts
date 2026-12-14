@@ -15,5 +15,13 @@ export const KIOSK = {
    * microphone and play sound unprompted. Set with ?autostart=1.
    */
   autostartParam: "autostart",
+  /**
+   * The shape of the try-on video: "auto" picks WearAct's trained shape closest to the
+   * try-on box when it opens; "832x480", "736x544", "640x640", "544x736" or "480x832" fixes
+   * it. Set KIOSK_TRY_ON_FRAME in .env (one_machine/start_all.sh passes it here), or
+   * ?tryon_frame=832x480 on one screen's URL, which wins.
+   */
+  tryOnFrame: import.meta.env.VITE_KIOSK_TRY_ON_FRAME || "auto",
+  tryOnFrameParam: "tryon_frame",
   examples: ["Do you have any black dresses?", "Tell me about number two.", "Add number one in size 4."],
 };

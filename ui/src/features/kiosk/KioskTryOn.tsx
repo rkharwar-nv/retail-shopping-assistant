@@ -53,7 +53,7 @@ const KioskTryOn: React.FC<KioskTryOnProps> = ({ tryOn, onCycle }) => {
       <figure className="kiosk-try-on__mirror">
         {live.resultUrl ? (
           <>
-            {/* The portrait frame, blurred, fills the rest of a landscape box without cropping the garment. */}
+            {/* The frame, blurred, fills whatever of the box its shape leaves, without cropping the garment. */}
             <img className="kiosk-try-on__backdrop" src={live.resultUrl} alt="" aria-hidden="true" />
             <img
               className="kiosk-try-on__result"

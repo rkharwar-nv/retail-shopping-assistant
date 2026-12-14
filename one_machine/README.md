@@ -140,6 +140,36 @@ Open the pages as `localhost`, because browsers only allow the camera and microp
   this on (`TRY_ON_ENABLED=true`) because WearAct runs on this machine. See
   [Trying clothes on by voice](../voice_kiosk/README.md#trying-clothes-on-by-voice).
 
+### Check the kiosk's screen shape before a demo
+
+WearAct only dresses video in five shapes, all about the same size, so all equally fast. The try-on
+box shows the whole frame, so a frame the wrong shape for the screen shrinks the shopper to a
+strip with blur around it. A portrait frame on a 16:9 screen fills about a fifth of it.
+
+| Setting | Use it for |
+| --- | --- |
+| `auto` (default) | Picks the shape closest to the try-on box when each try-on opens |
+| `832x480` | 16:9 landscape: TVs, monitors, laptops |
+| `736x544` | 4:3 landscape |
+| `640x640` | Square |
+| `544x736` | 3:4 portrait |
+| `480x832` | 9:16 portrait: a kiosk screen turned on its side |
+
+`auto` is right as long as the browser is already at its final size when a try-on starts, which
+is how a full-screen kiosk browser runs. Set the shape yourself if the window can be resized
+mid-demo, or the screen is mounted differently from how the browser reports it. Put the setting
+in `.env`, then rerun `start_all.sh`. It replaces the kiosk page's container when the value
+changes, and its status table shows the value in use:
+
+```bash
+echo 'export KIOSK_TRY_ON_FRAME="832x480"' >> .env
+one_machine/start_all.sh
+```
+
+To try a shape on one screen without restarting, add it to that screen's address:
+http://localhost:3001/voice?tryon_frame=832x480. It wins over `.env`. Any other value is ignored
+with a warning in the browser console, and `auto` is used instead.
+
 ## Which models: build.nvidia.com or the inference hub
 
 `make_env.sh build` uses build.nvidia.com, which works from any machine with a `nvapi-` key.
@@ -179,6 +209,7 @@ one_machine/stop_all.sh && one_machine/start_all.sh
 | WearAct down after a few minutes | Check `~/wearact/demo.log`. See the [wearact README](https://github.com/rkharwar-nv/wearact#troubleshooting) |
 | Kiosk page loads, but the orb stays grey and says "Reconnecting" | Port 3478 isn't forwarded to your laptop |
 | Kiosk connects but never answers | Say "Hey Avi" first. See [voice_kiosk/README.md](../voice_kiosk/README.md#troubleshooting) |
+| Kiosk try-on is a narrow strip, or a short band, with blur around it | The video's shape doesn't match the screen. See [Check the kiosk's screen shape](#check-the-kiosks-screen-shape-before-a-demo) |
 | `Missing .env` | Run step 4 |
 
 For limits and measurements (one shopper at a time, about 14 to 15 frames a second, GPU memory),

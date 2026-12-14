@@ -173,6 +173,11 @@ the assistant says so. The browser asks for the camera the first time; the kiosk
 above allow it without asking. While a try-on is on screen, the kiosk waits five minutes rather
 than 90 s before starting over for a new shopper.
 
+The video's shape follows the screen: WearAct's 16:9 frame on a landscape screen, its 9:16 frame
+on a portrait one, and its 4:3, 3:4 or square frame in between. `KIOSK_TRY_ON_FRAME` in `.env`,
+or `?tryon_frame=832x480` on the page's address, fixes it; see
+[Check the kiosk's screen shape](../one_machine/README.md#check-the-kiosks-screen-shape-before-a-demo).
+
 ## Day to day
 
 | Task | Command |

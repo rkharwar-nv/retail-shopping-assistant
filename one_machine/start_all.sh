@@ -123,13 +123,22 @@ if [[ ! -d ui/node_modules ]]; then
     npm ci --no-audit --no-fund
 fi
 [[ -e ui/public/images ]] || cp -r shared/images ui/public/images
+# The page reads its settings when the container starts, so a changed one means a new container.
+try_on_frame="$(set -a && . ./.env > /dev/null 2>&1 && echo "${KIOSK_TRY_ON_FRAME:-auto}")"
+kiosk_frame="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' kiosk-ui 2> /dev/null |
+  sed -n 's/^VITE_KIOSK_TRY_ON_FRAME=//p')"
+if docker inspect kiosk-ui > /dev/null 2>&1 && [[ "$kiosk_frame" != "$try_on_frame" ]]; then
+  docker rm -f kiosk-ui > /dev/null
+  echo "try-on frame is now $try_on_frame; replacing the kiosk page's container"
+fi
 if container_up kiosk-ui; then
   echo "already running"
 elif docker inspect kiosk-ui > /dev/null 2>&1; then
   docker start kiosk-ui > /dev/null && echo "started"
 else
   docker run -d --name kiosk-ui --restart unless-stopped --network host \
-    --user "$(id -u):$(id -g)" -e HOME=/tmp -e PORT=3001 -v "$ROOT/ui":/app -w /app \
+    --user "$(id -u):$(id -g)" -e HOME=/tmp -e PORT=3001 -e VITE_KIOSK_TRY_ON_FRAME="$try_on_frame" \
+    -v "$ROOT/ui":/app -w /app \
     node:24 npx vite --host 127.0.0.1 > /dev/null
   echo "started"
 fi

@@ -11,9 +11,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { closeCamera, grabFrame, openCamera } from "../tryOn/camera";
-import { frameSizeFor, TRY_ON, tryOnSocketUrl } from "../tryOn/config";
+import { frameSizeFor, parseFrameSetting, TRY_ON, tryOnSocketUrl, type FrameSize } from "../tryOn/config";
+import { KIOSK } from "./config";
 import { loadGarmentImage, promptFor, type Garment } from "../tryOn/garments";
 import { TryOnStream, type GarmentRequest, type TryOnStatus } from "../tryOn/tryOnStream";
+
+/**
+ * The frame for this session, fixed until it ends: WearAct refuses a garment change that
+ * alters it. A portrait frame on a landscape screen fills only a fifth of it.
+ */
+const chooseFrame = (box: Element | null): FrameSize => {
+  const setting = new URLSearchParams(window.location.search).get(KIOSK.tryOnFrameParam) ?? KIOSK.tryOnFrame;
+  const chosen = parseFrameSetting(setting);
+  if (chosen === null) console.warn(`Try-on frame "${setting}" is not one WearAct is trained on; using auto.`);
+  if (chosen && chosen !== "auto") return chosen;
+  const rect = box?.getBoundingClientRect();
+  return rect?.width && rect.height
+    ? frameSizeFor(rect.width, rect.height)
+    : frameSizeFor(window.innerWidth, window.innerHeight);
+};
 
 const garmentRequest = async (garment: Garment): Promise<GarmentRequest> => ({
   prompt: promptFor(garment.name),
@@ -83,8 +99,7 @@ export const useLiveTryOn = (garment: Garment | null): LiveTryOn => {
         if (!first) return;
         const request = await garmentRequest(first);
         if (ended) return;
-        // A landscape screen gets a landscape frame; a portrait one would fill a fifth of it.
-        const size = frameSizeFor(window.innerWidth, window.innerHeight);
+        const size = chooseFrame(video?.parentElement ?? null);
         stream = new TryOnStream(
           tryOnSocketUrl(),
           request,
