@@ -114,7 +114,10 @@ async def bot(runner_args: RunnerArguments):
             if not isinstance(message.data, dict):
                 return
             if message.type == "try_on_wearing":
-                conversation.screen_wearing(message.data.get("name"))
+                data = message.data
+                conversation.screen_wearing(data.get("name"), data.get("accessories"), data.get("rack_size"))
+            elif message.type == "screen_numbers" and isinstance(message.data.get("names"), list):
+                conversation.screen_numbers(message.data["names"])
             elif message.type == "push_to_talk":
                 await conversation.push_to_talk(bool(message.data.get("held")))
 

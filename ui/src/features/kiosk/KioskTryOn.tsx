@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * The kiosk's hands-free try-on: the shopper, dressed, filling the screen, and the rack
- * beside it numbered like the cards. Several garments change by themselves every few
- * seconds until the shopper says "stay on this"; "next", "previous" and "stop trying on"
- * are heard by the voice agent and arrive as screen state. Nothing here is touched.
+ * The mirror: the shopper, wearing the current look, filling the screen. Several looks
+ * change by themselves every few seconds until the shopper says "stay on this"; "next",
+ * "previous" and "stop trying on" are heard by the voice agent and arrive as screen state.
+ * Until the first dressed frame arrives, the look's product photos stand in.
  */
 
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 
 import { TRY_ON } from "../tryOn/config";
-import type { KioskTryOn as KioskTryOnState } from "./screen";
+import type { TryOnLook } from "../tryOn/outfit";
+import type { KioskLook, KioskRack } from "./screen";
 import { useLiveTryOn } from "./useLiveTryOn";
 
 const STATUS_TEXT: Record<string, string> = {
@@ -19,73 +20,71 @@ const STATUS_TEXT: Record<string, string> = {
   queued: "Another shopper is trying on. Waiting for a turn…",
   starting: "Dressing you…",
   streaming: "",
-  switching: "Changing garment…",
+  switching: "Changing outfit…",
   closed: "The try-on has stopped.",
 };
 
+const tryOnLookOf = (look: KioskLook | null): TryOnLook | null =>
+  look
+    ? {
+        key: look.key,
+        pieces: look.worn.map((piece) => ({
+          name: piece.name,
+          imageUrl: piece.imageUrl,
+          role: piece.role === "accessory" ? "dress" : piece.role,
+        })),
+      }
+    : null;
+
 interface KioskTryOnProps {
-  tryOn: KioskTryOnState;
-  /** The next garment, while cycling. */
+  rack: KioskRack;
+  /** The next look, while cycling. */
   onCycle: () => void;
+  /** Captions and the talk button, laid over the mirror. */
+  children?: React.ReactNode;
 }
 
-const KioskTryOn: React.FC<KioskTryOnProps> = ({ tryOn, onCycle }) => {
-  const garment = tryOn.garments[tryOn.index] ?? null;
-  const live = useLiveTryOn(garment);
+const KioskTryOn: React.FC<KioskTryOnProps> = ({ rack, onCycle, children }) => {
+  const look = rack.looks[rack.index] ?? null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const wearing = useMemo(() => tryOnLookOf(look), [look?.key]);
+  const live = useLiveTryOn(wearing);
 
-  // Counted from when the garment is actually on, so a slow change still gets its full turn.
+  // Counted from when the look is actually on, so a slow change still gets its full turn.
   useEffect(() => {
-    if (!tryOn.cycling || live.status !== "streaming") return;
+    if (!rack.cycling || live.status !== "streaming") return;
     const timer = window.setTimeout(onCycle, TRY_ON.autoCycleSeconds * 1000);
     return () => window.clearTimeout(timer);
-  }, [tryOn.cycling, tryOn.index, live.status, onCycle]);
+  }, [rack.cycling, rack.index, live.status, onCycle]);
 
   const status = live.notice || STATUS_TEXT[live.status] || "";
-  const several = tryOn.garments.length > 1;
-  const hint = !several
-    ? "Say “stop trying on” when you’re done."
-    : tryOn.cycling
-      ? "Changing every few seconds. Say “stay on this”, “next” or “previous”."
-      : "Say “next”, “previous”, “keep going” or “stop trying on”.";
 
   return (
-    <section className="kiosk-try-on" aria-label="Virtual try-on">
-      <figure className="kiosk-try-on__mirror">
-        {live.resultUrl ? (
-          <>
-            {/* The frame, blurred, fills whatever of the box its shape leaves, without cropping the garment. */}
-            <img className="kiosk-try-on__backdrop" src={live.resultUrl} alt="" aria-hidden="true" />
-            <img
-              className="kiosk-try-on__result"
-              src={live.resultUrl}
-              alt={`You wearing ${garment?.name ?? "the garment"}`}
-            />
-          </>
-        ) : (
-          <div className="kiosk-try-on__waiting">{status || "Dressing you…"}</div>
-        )}
-        {/* Always mounted: the camera frames sent to the try-on are read from it. */}
-        <video ref={live.videoRef} className="kiosk-try-on__camera" muted playsInline aria-label="Your camera" />
-        <figcaption>
-          <span className="kiosk-try-on__wearing">{garment?.name}</span>
-          {live.resultUrl && status && <span className="kiosk-try-on__status">{status}</span>}
-        </figcaption>
-      </figure>
-
-      <aside className="kiosk-try-on__side">
-        {several && (
-          <ol className="kiosk-try-on__rack">
-            {tryOn.garments.map((item, index) => (
-              <li key={item.key} className={index === tryOn.index ? "is-current" : ""}>
-                {item.number !== null && <span className="kiosk-card__number">{item.number}</span>}
-                <img src={item.imageUrl} alt="" />
-                <span>{item.name}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-        <p className="kiosk-try-on__hint">{hint}</p>
-      </aside>
+    <section className="kiosk-mirror" aria-label="Virtual try-on">
+      {live.resultUrl ? (
+        <>
+          {/* The frame, blurred, fills whatever of the box its shape leaves, without cropping the outfit. */}
+          <img className="kiosk-mirror__backdrop" src={live.resultUrl} alt="" aria-hidden="true" />
+          <img className="kiosk-mirror__result" src={live.resultUrl} alt={`You wearing the ${look ? look.worn.map((p) => p.name).join(" and the ") : "outfit"}`} />
+        </>
+      ) : (
+        <div className="kiosk-mirror__waiting">
+          <div className="kiosk-mirror__photos">
+            {look?.worn.map((piece) => <img key={piece.key} src={piece.imageUrl} alt="" />)}
+          </div>
+          <p>{status || "Dressing you…"}</p>
+        </div>
+      )}
+      {/* Never shown, always mounted: the camera frames sent to the try-on are read from it. */}
+      <video ref={live.videoRef} className="kiosk-mirror__camera" muted playsInline aria-hidden="true" />
+      {look && (
+        <div className="kiosk-mirror__wearing">
+          <span className="kiosk-mirror__number">{look.number}</span>
+          <span>{look.worn.map((piece) => piece.name).join(" + ")}</span>
+          {live.resultUrl && status && <small>{status}</small>}
+        </div>
+      )}
+      {children}
     </section>
   );
 };

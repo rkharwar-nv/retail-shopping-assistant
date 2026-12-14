@@ -4,7 +4,16 @@
 /**
  * What the kiosk screen shows, driven by the voice agent's messages
  * (voice_kiosk/agent/kiosk.py documents them).
+ *
+ * The try-on is the screen: the shopper wears one look after another, and the strip along
+ * the bottom shows the looks. A look is a dress, or a top and a bottom, worn together, plus
+ * the shoes, bag and jewelry that go with it, which are shown but cannot be worn. Until the
+ * shopper asks for something, curated looks cycle; whatever clothing the assistant finds
+ * goes on next.
  */
+
+import { TRY_ON } from "../tryOn/config";
+import type { PieceRole } from "../tryOn/outfit";
 
 export type KioskState = "offline" | "connecting" | "idle" | "listening" | "thinking" | "speaking";
 
@@ -16,20 +25,35 @@ export interface KioskCard {
   sizes: string[];
 }
 
-/** A garment on the try-on rack, with the number of its card when it is on screen. */
-export interface KioskGarment {
+export interface KioskPiece {
   key: string;
   name: string;
   imageUrl: string;
+  price: number | null;
+  /** The catalog subcategory: "dresses", "skirts", "heels", "crossbody_bags". */
+  category: string;
+  role: PieceRole | "accessory";
+  /** The number of its card in the assistant's last reply, if it was in it. */
   number: number | null;
 }
 
-export interface KioskTryOn {
-  garments: KioskGarment[];
-  /** The garment being worn. */
+export interface KioskLook {
+  key: string;
+  /** What the shopper says to pick it: "number two". */
+  number: number;
+  /** One garment, or a top and a bottom. */
+  worn: KioskPiece[];
+  /** Shown beside the look, never worn. */
+  accessories: KioskPiece[];
+}
+
+export interface KioskRack {
+  looks: KioskLook[];
+  /** The look being worn. */
   index: number;
-  /** Changing garment every few seconds: on by default with several, off after "stay on this". */
+  /** Changing look every few seconds: on with several, off after "stay on this". */
   cycling: boolean;
+  source: "curated" | "assistant";
 }
 
 export interface KioskScreen {
@@ -39,11 +63,17 @@ export interface KioskScreen {
   progress: string | null;
   /** What the kiosk said aloud. */
   spoken: string | null;
+  /** The assistant's last products, numbered; shown as cards when the mirror is closed. */
   cards: KioskCard[];
   cartId: string | null;
   /** Bumped after every reply, since any reply may have changed the cart. */
   cartVersion: number;
-  tryOn: KioskTryOn | null;
+  /** The mirror's looks, or null when it is closed. */
+  rack: KioskRack | null;
+  /** The looks shown before a shopper asks for anything. */
+  curated: KioskLook[];
+  /** "Stop trying on": the mirror stays closed until clothing is asked for again. */
+  mirrorClosed: boolean;
 }
 
 export const initialScreen: KioskScreen = {
@@ -54,18 +84,32 @@ export const initialScreen: KioskScreen = {
   cards: [],
   cartId: null,
   cartVersion: 0,
-  tryOn: null,
+  rack: null,
+  curated: [],
+  mirrorClosed: false,
 };
 
 type Message = Record<string, unknown>;
 
 const AGENT_STATES = new Set(["idle", "listening", "thinking", "speaking"]);
+const ONE_PIECE = new Set(["dresses", "jumpsuits"]);
+const BOTTOMS = new Set(["skirts", "pants", "trousers", "shorts"]);
+
+const isObject = (value: unknown): value is Message => !!value && typeof value === "object";
+
+export const roleOf = (category: string): KioskPiece["role"] => {
+  const name = category.toLowerCase();
+  if (!(TRY_ON.categories as readonly string[]).includes(name)) return "accessory";
+  if (ONE_PIECE.has(name)) return "dress";
+  if (BOTTOMS.has(name)) return "bottom";
+  return name === "apparel" ? "dress" : "top";
+};
 
 export const cardsFrom = (products: unknown, images: unknown): KioskCard[] => {
   if (!Array.isArray(products)) return [];
-  const imageByName = (images && typeof images === "object" ? images : {}) as Record<string, unknown>;
+  const imageByName = (isObject(images) ? images : {}) as Record<string, unknown>;
   return products
-    .filter((product): product is Message => !!product && typeof product === "object")
+    .filter(isObject)
     .map((product, index) => {
       const name = String(product.display_name ?? product.productName ?? "");
       const price = product.price as { amount?: unknown } | null | undefined;
@@ -82,45 +126,100 @@ export const cardsFrom = (products: unknown, images: unknown): KioskCard[] => {
     .filter((card) => card.name);
 };
 
-export const garmentsFrom = (garments: unknown, cards: KioskCard[]): KioskGarment[] => {
-  if (!Array.isArray(garments)) return [];
-  return garments
-    .filter((garment): garment is Message => !!garment && typeof garment === "object")
-    .map((garment) => {
-      const name = String(garment.display_name ?? "");
-      return {
-        key: String(garment.product_id ?? name),
-        name,
-        imageUrl: typeof garment.image_url === "string" ? garment.image_url : "",
-        number: cards.find((card) => card.name === name)?.number ?? null,
-      };
-    })
-    .filter((garment) => garment.name && garment.imageUrl);
+/** A product from a reply or a try-on, or a piece of a curated look. */
+export const pieceFrom = (product: unknown, cards: KioskCard[] = []): KioskPiece | null => {
+  if (!isObject(product)) return null;
+  const name = String(product.display_name ?? product.name ?? "");
+  const card = cards.find((item) => item.name === name);
+  const image = product.image_url ?? card?.imageUrl;
+  if (!name || typeof image !== "string" || !image) return null;
+  const attributes = isObject(product.attributes) ? product.attributes : {};
+  const category = String(product.category ?? attributes.subcategory ?? "");
+  const price = isObject(product.price) ? product.price.amount : product.price;
+  return {
+    key: String(product.product_id ?? name),
+    name,
+    imageUrl: image,
+    price: typeof price === "number" ? price : (card?.price ?? null),
+    category,
+    role: product.role === "top" || product.role === "bottom" || product.role === "dress" ? product.role : roleOf(category),
+    number: card?.number ?? null,
+  };
 };
 
-const step = (tryOn: KioskTryOn, delta: number): KioskTryOn => {
-  const count = tryOn.garments.length;
-  return { ...tryOn, index: (tryOn.index + delta + count) % count };
+/** "the Navy Blouse with the White Skirt": how the agent names a look aloud and to the assistant. */
+export const lookName = (look: KioskLook): string => look.worn.map((piece) => piece.name).join(" with the ");
+
+const piecesFrom = (items: unknown, cards: KioskCard[]): KioskPiece[] =>
+  Array.isArray(items) ? items.map((item) => pieceFrom(item, cards)).filter((piece): piece is KioskPiece => !!piece) : [];
+
+/** A dress alone, or the first top and bottom together; anything else worn is dropped. */
+const wearable = (pieces: KioskPiece[]): KioskPiece[] => {
+  const garments = pieces.filter((piece) => piece.role !== "accessory");
+  const top = garments.find((piece) => piece.role === "top");
+  const bottom = garments.find((piece) => piece.role === "bottom");
+  return top && bottom ? [top, bottom] : garments.slice(0, 1);
+};
+
+const numbered = (looks: Omit<KioskLook, "number">[]): KioskLook[] =>
+  looks.map((look, index) => ({ ...look, number: look.worn[0]?.number ?? index + 1 }));
+
+/** Every garment in a reply as a look of its own, styled with the reply's accessories. */
+export const looksFromProducts = (products: unknown, cards: KioskCard[]): KioskLook[] => {
+  const pieces = piecesFrom(products, cards);
+  const accessories = pieces.filter((piece) => piece.role === "accessory");
+  return numbered(
+    pieces
+      .filter((piece) => piece.role !== "accessory")
+      .map((piece) => ({ key: piece.key, worn: [piece], accessories }))
+  );
+};
+
+/** Looks as the assistant (try_on) or the curated file sends them: {garments, accessories}. */
+export const looksFrom = (looks: unknown, cards: KioskCard[]): KioskLook[] =>
+  numbered(
+    (Array.isArray(looks) ? looks : [])
+      .filter(isObject)
+      .map((look) => {
+        const worn = wearable(piecesFrom(look.garments, cards));
+        return {
+          key: String(look.key ?? worn.map((piece) => piece.key).join("+")),
+          worn,
+          accessories: piecesFrom(look.accessories, cards).filter((piece) => piece.role === "accessory"),
+        };
+      })
+      .filter((look) => look.worn.length > 0)
+  );
+
+const rackOf = (looks: KioskLook[], source: KioskRack["source"]): KioskRack | null =>
+  looks.length ? { looks, index: 0, cycling: looks.length > 1, source } : null;
+
+const step = (rack: KioskRack, delta: number): KioskRack => {
+  const count = rack.looks.length;
+  return { ...rack, index: (rack.index + delta + count) % count };
 };
 
 /** "next", "previous", "hold" (stay on this), "cycle" (keep going) or "stop". */
-const controlTryOn = (tryOn: KioskTryOn | null, action: string): KioskTryOn | null => {
-  if (!tryOn) return null;
+const controlRack = (rack: KioskRack | null, action: string): KioskRack | null => {
+  if (!rack) return null;
   switch (action) {
     case "stop":
       return null;
     case "next":
-      return { ...step(tryOn, 1), cycling: false };
+      return { ...step(rack, 1), cycling: false };
     case "previous":
-      return { ...step(tryOn, -1), cycling: false };
+      return { ...step(rack, -1), cycling: false };
     case "hold":
-      return { ...tryOn, cycling: false };
+      return { ...rack, cycling: false };
     case "cycle":
-      return { ...tryOn, cycling: tryOn.garments.length > 1 };
+      return { ...rack, cycling: rack.looks.length > 1 };
     default:
-      return tryOn;
+      return rack;
   }
 };
+
+const sameWorn = (a: KioskLook, b: KioskLook) =>
+  a.worn.length === b.worn.length && a.worn.every((piece, index) => piece.key === b.worn[index].key);
 
 export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen => {
   switch (message.kind) {
@@ -137,39 +236,75 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
       return { ...screen, progress: String(message.label ?? "") };
     case "reply": {
       const cards = cardsFrom(message.products, message.images);
-      return {
+      const next = {
         ...screen,
         spoken: String(message.spoken ?? ""),
         progress: null,
         cards: cards.length ? cards : screen.cards,
         cartVersion: screen.cartVersion + 1,
       };
+      if (!cards.length) return next;
+      // Clothing found goes on; shoes, bags and jewelry alone restyle the looks on screen.
+      const looks = looksFromProducts(message.products, cards);
+      if (looks.length) return { ...next, rack: rackOf(looks, "assistant"), mirrorClosed: false };
+      const accessories = piecesFrom(message.products, cards).filter((piece) => piece.role === "accessory");
+      if (!screen.rack || !accessories.length) return next;
+      return {
+        ...next,
+        rack: { ...screen.rack, looks: screen.rack.looks.map((look) => ({ ...look, accessories })) },
+      };
     }
     case "shopper": {
       const cartId = message.cart_id ? String(message.cart_id) : null;
       if (cartId === screen.cartId) return screen;
-      // A new shopper: nothing of the last one stays on screen.
-      return { ...initialScreen, state: screen.state, cartId, cartVersion: screen.cartVersion + 1 };
+      // A new shopper: nothing of the last one stays on screen, and the curated looks return.
+      return {
+        ...initialScreen,
+        state: screen.state,
+        cartId,
+        cartVersion: screen.cartVersion + 1,
+        curated: screen.curated,
+        rack: rackOf(screen.curated, "curated"),
+      };
+    }
+    case "curated": {
+      const curated = looksFrom(message.looks, []);
+      const showNow = !screen.rack && !screen.mirrorClosed;
+      return { ...screen, curated, rack: showNow ? rackOf(curated, "curated") : screen.rack };
     }
     case "try_on": {
-      const garments = garmentsFrom(message.garments, screen.cards);
-      if (!garments.length) return screen;
-      // One garment already on the rack ("stay on the polka-dot one") is a jump to it and a
+      // The assistant's choice: {looks: [{garments, accessories}]}, or {garments} one per look.
+      const looks = Array.isArray(message.looks)
+        ? looksFrom(message.looks, screen.cards)
+        : looksFrom(
+            (Array.isArray(message.garments) ? message.garments : []).map((garment) => ({ garments: [garment] })),
+            screen.cards
+          );
+      if (!looks.length) return screen;
+      // One look already on the rack ("stay on the polka-dot one") is a jump to it and a
       // hold; replacing the rack would take the others away.
-      const onRack = garments.length === 1 ? (screen.tryOn?.garments.findIndex((g) => g.key === garments[0].key) ?? -1) : -1;
-      if (screen.tryOn && onRack >= 0) return { ...screen, tryOn: { ...screen.tryOn, index: onRack, cycling: false } };
-      return { ...screen, tryOn: { garments, index: 0, cycling: garments.length > 1 } };
+      const onRack = looks.length === 1 ? (screen.rack?.looks.findIndex((look) => sameWorn(look, looks[0])) ?? -1) : -1;
+      if (screen.rack && onRack >= 0) {
+        return { ...screen, mirrorClosed: false, rack: { ...screen.rack, index: onRack, cycling: false } };
+      }
+      return { ...screen, mirrorClosed: false, rack: rackOf(looks, "assistant") };
     }
-    case "try_on_control":
-      return { ...screen, tryOn: controlTryOn(screen.tryOn, String(message.action)) };
+    case "try_on_control": {
+      const action = String(message.action);
+      return { ...screen, rack: controlRack(screen.rack, action), mirrorClosed: screen.mirrorClosed || action === "stop" };
+    }
     case "try_on_tick": {
-      const tryOn = screen.tryOn;
-      return tryOn?.cycling ? { ...screen, tryOn: step(tryOn, 1) } : screen;
+      const rack = screen.rack;
+      return rack?.cycling ? { ...screen, rack: step(rack, 1) } : screen;
     }
     default:
       return screen;
   }
 };
+
+/** The look being worn, if the mirror is open. */
+export const currentLook = (screen: KioskScreen): KioskLook | null =>
+  screen.rack ? (screen.rack.looks[screen.rack.index] ?? null) : null;
 
 export const formatPrice = (amount: number): string =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);

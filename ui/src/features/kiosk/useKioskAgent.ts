@@ -11,7 +11,7 @@ import { PipecatClient, type Participant } from "@pipecat-ai/client-js";
 import { SmallWebRTCTransport } from "@pipecat-ai/small-webrtc-transport";
 
 import { KIOSK } from "./config";
-import { applyMessage, initialScreen, type KioskScreen, type KioskState } from "./screen";
+import { applyMessage, currentLook, initialScreen, lookName, type KioskScreen, type KioskState } from "./screen";
 import { usePushToTalk } from "./usePushToTalk";
 
 type Action = { type: "message"; message: Record<string, unknown> } | { type: "connection"; state: KioskState };
@@ -90,23 +90,53 @@ export const useKioskAgent = () => {
     };
   }, [start]);
 
-  /** The try-on's cycle timer: the next garment, if it is still cycling. */
+  // Reported again on every (re)connection, since a new agent session knows nothing yet.
+  const connected = screen.state !== "offline" && screen.state !== "connecting";
+
+  /** The try-on's cycle timer: the next look, if it is still cycling. */
   const advanceTryOn = useCallback(() => dispatch({ type: "message", message: { kind: "try_on_tick" } }), []);
 
-  // The screen alone knows which garment the try-on shows, since it cycles and steps by
-  // itself; the agent needs it to know what "add this one" means.
-  const tryOn = screen.tryOn;
-  const wearing = tryOn ? (tryOn.garments[tryOn.index] ?? null) : null;
   useEffect(() => {
+    if (KIOSK.looks === "off") return;
+    const abort = new AbortController();
+    fetch(KIOSK.looksUrl, { signal: abort.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => body && dispatch({ type: "message", message: { kind: "curated", looks: body.looks } }))
+      .catch(() => undefined);
+    return () => abort.abort();
+  }, []);
+
+  const tell = useCallback((type: string, data: Record<string, unknown>) => {
     try {
-      clientRef.current?.sendClientMessage("try_on_wearing", {
-        product_id: wearing?.key ?? null,
-        name: wearing?.name ?? null,
-      });
+      clientRef.current?.sendClientMessage(type, data);
     } catch {
-      // Not connected; the next garment change reports again.
+      // Not connected; the next change reports again.
     }
-  }, [wearing?.key, wearing?.name]);
+  }, []);
+
+  // The screen alone knows which look the mirror shows, since it cycles and steps by itself;
+  // the agent needs it to know what "add this outfit" means.
+  const look = currentLook(screen);
+  const lookKey = look?.key ?? null;
+  const rackSize = screen.rack?.looks.length ?? 0;
+  useEffect(() => {
+    tell("try_on_wearing", {
+      product_id: look?.worn[0]?.key ?? null,
+      name: look ? lookName(look) : null,
+      worn: look?.worn.map((piece) => ({ name: piece.name, role: piece.role })) ?? [],
+      accessories: look?.accessories.map((piece) => ({ name: piece.name, category: piece.category })) ?? [],
+      rack_size: rackSize,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookKey, rackSize, look?.accessories.length, tell, connected]);
+
+  // What "number two" means: the looks' numbers before a search, the cards' after one.
+  const numbers = screen.rack?.source === "curated" ? screen.rack.looks.map(lookName) : screen.cards.map((card) => card.name);
+  const numbersKey = numbers.join("|");
+  useEffect(() => {
+    tell("screen_numbers", { names: numbers });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [numbersKey, tell, connected]);
 
   const talkClient = useCallback(() => clientRef.current, []);
   const talk = usePushToTalk(talkClient, KIOSK.pushToTalk && started);

@@ -20,8 +20,13 @@ The screen is told what is happening with RTVI server messages:
 
 and tells us, as RTVI client messages, which garment the try-on is showing and when the
 talk key or button is held:
-    try_on_wearing {"product_id": ..., "name": ...}   (name null once it closes)
+    try_on_wearing {"product_id": ..., "name": ..., "worn": [...], "accessories": [...],
+                    "rack_size": n}               (name null once the mirror closes)
+    screen_numbers {"names": [...]}               (what "number two" means on screen now)
     push_to_talk {"held": bool}
+
+The mirror is the kiosk's default screen: it opens with curated looks and cycles by itself,
+so the screen, not our replies, says whether a try-on is open.
 
 With push to talk (KioskSettings.push_to_talk) the screen keeps the microphone off unless
 the key is held, so everything heard after a press is taken, without "Hey Avi", and a
@@ -257,8 +262,11 @@ class KioskConversation(FrameProcessor):
         self._trying_on = False
         # Product ids on the try-on rack, in order.
         self._rack: list[str] = []
-        # The garment the screen says is on now; it cycles and steps without asking us.
+        # The look the screen says is on now, what is shown with it, and how many looks it
+        # has; it cycles and steps without asking us.
         self._wearing: str | None = None
+        self._accessories: list[dict] = []
+        self._rack_size = 0
         self._speaking = False
         # Push to talk: held now, and pressed since the last thing heard (the transcript
         # arrives after the release).
@@ -411,7 +419,7 @@ class KioskConversation(FrameProcessor):
             self._trying_on, self._wearing = False, None
             await self._say(TRY_ON_CLOSED)
             return
-        if len(self._rack) < 2 and action in ("next", "previous", "cycle"):
+        if max(self._rack_size, len(self._rack)) < 2 and action in ("next", "previous", "cycle"):
             await self._say(ONLY_ONE_ON)
             return
         # The screen changing is the answer; nothing is said.
@@ -460,10 +468,22 @@ class KioskConversation(FrameProcessor):
             await self._tell_state("idle")
         self._held = held
 
-    def screen_wearing(self, name: str | None):
-        """The screen's report of the garment on in the try-on, or None when it closed."""
+    def screen_wearing(
+        self, name: str | None, accessories: list[dict] | None = None, rack_size: int | None = None
+    ):
+        """The screen's report of the look on in the mirror ("the Navy Blouse with the White
+        Skirt"), the accessories shown with it, and how many looks it has; None when closed.
+        The mirror opens and cycles by itself, so this, not our replies, says if it is open."""
         self._wearing = name or None
-        logger.info(f"try-on: wearing {self._wearing}")
+        self._trying_on = self._wearing is not None
+        self._accessories = [item for item in accessories or [] if isinstance(item, dict) and item.get("name")]
+        if rack_size is not None:
+            self._rack_size = int(rack_size)
+        logger.info(f"try-on: wearing {self._wearing} ({self._rack_size} on the rack)")
+
+    def screen_numbers(self, names: list[str]):
+        """What each number on screen means, in order: the cards, or the curated looks."""
+        self._shown = [str(name) for name in names]
 
     async def _watch_idle(self):
         while True:

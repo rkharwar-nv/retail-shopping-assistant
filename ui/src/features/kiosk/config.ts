@@ -34,5 +34,12 @@ export const KIOSK = {
    */
   tryOnFrame: import.meta.env.VITE_KIOSK_TRY_ON_FRAME || "auto",
   tryOnFrameParam: "tryon_frame",
-  examples: ["Do you have any black dresses?", "Tell me about number two.", "Add number one in size 4."],
+  /**
+   * "curated": the mirror opens with the looks in kiosk_looks.json (scripts/build_kiosk_looks.py)
+   * cycling until a shopper asks for something; "off": it opens with the first search.
+   * KIOSK_LOOKS in one_machine/wearact.env sets it.
+   */
+  looks: import.meta.env.VITE_KIOSK_LOOKS || "curated",
+  looksUrl: "/kiosk_looks.json",
+  examples: ["Try a cream sweater with a black skirt", "Show me black dresses", "Add this outfit in size 6"],
 };

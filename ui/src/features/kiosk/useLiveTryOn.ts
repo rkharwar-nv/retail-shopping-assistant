@@ -13,8 +13,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { closeCamera, grabFrame, openCamera } from "../tryOn/camera";
 import { frameSizeFor, parseFrameSetting, TRY_ON, tryOnSocketUrl, type FrameSize } from "../tryOn/config";
 import { KIOSK } from "./config";
-import { loadGarmentImage, promptFor, type Garment } from "../tryOn/garments";
-import { TryOnStream, type GarmentRequest, type TryOnStatus } from "../tryOn/tryOnStream";
+import { lookRequest, type TryOnLook } from "../tryOn/outfit";
+import { TryOnStream, type TryOnStatus } from "../tryOn/tryOnStream";
 
 /**
  * The frame for this session, fixed until it ends: WearAct refuses a garment change that
@@ -31,11 +31,6 @@ const chooseFrame = (box: Element | null): FrameSize => {
     : frameSizeFor(window.innerWidth, window.innerHeight);
 };
 
-const garmentRequest = async (garment: Garment): Promise<GarmentRequest> => ({
-  prompt: promptFor(garment.name),
-  refImage: await loadGarmentImage(garment.imageUrl),
-});
-
 export interface LiveTryOn {
   status: TryOnStatus;
   notice: string;
@@ -43,7 +38,7 @@ export interface LiveTryOn {
   videoRef: React.RefObject<HTMLVideoElement | null>;
 }
 
-export const useLiveTryOn = (garment: Garment | null): LiveTryOn => {
+export const useLiveTryOn = (garment: TryOnLook | null): LiveTryOn => {
   const [status, setStatus] = useState<TryOnStatus>("connecting");
   const [notice, setNotice] = useState("");
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -58,7 +53,7 @@ export const useLiveTryOn = (garment: Garment | null): LiveTryOn => {
     const wanted = garmentRef.current;
     if (!stream || !wanted || sentKeyRef.current === wanted.key) return;
     sentKeyRef.current = wanted.key;
-    garmentRequest(wanted)
+    lookRequest(wanted)
       .then((request) => {
         // A later garment may have been asked for while this photo loaded; it sends itself.
         if (garmentRef.current?.key === wanted.key) stream.changeGarment(request);
@@ -97,7 +92,7 @@ export const useLiveTryOn = (garment: Garment | null): LiveTryOn => {
         }
         const first = garmentRef.current;
         if (!first) return;
-        const request = await garmentRequest(first);
+        const request = await lookRequest(first);
         if (ended) return;
         const size = chooseFrame(video?.parentElement ?? null);
         stream = new TryOnStream(

@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * The in-store voice kiosk, at /voice: no keyboard or touch, so everything on screen is
- * there to be read from a step away. Products are numbered so the shopper can say
- * "number two" instead of describing one.
+ * The in-store voice kiosk, at /voice: a mirror first. The shopper sees themselves wearing
+ * one look after another, with the looks along the bottom, and talks while holding the talk
+ * button. Everything is read from a step away, and looks are numbered so the shopper can
+ * say "number two". With the mirror closed, the assistant's products show as cards.
  */
 
 import React, { useEffect, useState } from "react";
@@ -14,7 +15,8 @@ import type { CartSnapshot } from "../../types";
 import { KIOSK } from "./config";
 import KioskTalk, { invitation } from "./KioskTalk";
 import KioskTryOn from "./KioskTryOn";
-import { formatPrice, sizeRange, type KioskCard, type KioskState } from "./screen";
+import KioskStrip from "./KioskStrip";
+import { formatPrice, sizeRange, type KioskCard, type KioskRack, type KioskScreen, type KioskState } from "./screen";
 import { useKioskAgent } from "./useKioskAgent";
 import "./kiosk.css";
 
@@ -79,58 +81,83 @@ const Bag: React.FC<{ cart: CartSnapshot | null }> = ({ cart }) => {
   );
 };
 
+const Captions: React.FC<{ screen: KioskScreen; hint: string | null }> = ({ screen, hint }) => (
+  <div className="kiosk-captions" aria-live="polite">
+    <span className="kiosk-captions__state">{screen.progress || STATE_LABEL[screen.state] || invitation()}</span>
+    {screen.heard && <p className="kiosk-captions__heard">“{screen.heard}”</p>}
+    {screen.spoken && <p className="kiosk-captions__spoken">{screen.spoken}</p>}
+    {!screen.heard && hint && screen.state === "idle" && <p className="kiosk-captions__hint">{hint}</p>}
+  </div>
+);
+
+/** What the shopper can say about the mirror right now. */
+const mirrorHint = (rack: KioskRack): string =>
+  rack.looks.length < 2
+    ? "“Add this to my bag”, “show me something else”, “stop trying on”"
+    : rack.cycling
+      ? "“Stay on this”, “next”, “try a cream sweater with a black skirt”"
+      : "“Next”, “previous”, “keep going”, “add this outfit in size 6”";
+
 const KioskPage: React.FC = () => {
   const { screen, started, start, error, audioRef, advanceTryOn, talk } = useKioskAgent();
   const cart = useCart(screen.cartId, screen.cartVersion);
   const welcoming = !screen.cards.length && !screen.heard;
+  // The camera opens only after the operator's click allows it.
+  const rack = started ? screen.rack : null;
 
   return (
-    <div className={`kiosk kiosk--${screen.state}`}>
+    <div className={`kiosk kiosk--${screen.state}${rack ? " kiosk--mirror" : ""}`}>
       <audio ref={audioRef} autoPlay />
       <header className="kiosk__header">
         <span className="kiosk__brand">Shopping Assistant</span>
         <Bag cart={cart} />
       </header>
 
-      <main className="kiosk__main">
-        {screen.tryOn ? (
-          <KioskTryOn tryOn={screen.tryOn} onCycle={advanceTryOn} />
-        ) : welcoming ? (
-          <section className="kiosk-welcome">
-            <p className="kiosk-welcome__invite">{invitation()} to begin</p>
-            <ul className="kiosk-welcome__examples">
-              {KIOSK.examples.map((example) => (
-                <li key={example}>“{example}”</li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <section className="kiosk-cards" aria-live="polite">
-            {screen.cards.map((card) => (
-              <Card key={`${card.number}-${card.name}`} card={card} />
-            ))}
-          </section>
-        )}
-      </main>
-
-      <footer className="kiosk__footer">
-        <div className="kiosk-orb" aria-hidden="true" />
-        <div className="kiosk-captions" aria-live="polite">
-          <span className="kiosk-captions__state">{screen.progress || STATE_LABEL[screen.state] || invitation()}</span>
-          {screen.heard && <p className="kiosk-captions__heard">“{screen.heard}”</p>}
-          {screen.spoken && <p className="kiosk-captions__spoken">{screen.spoken}</p>}
-          {!screen.heard && !welcoming && screen.state === "idle" && (
-            <p className="kiosk-captions__hint">{invitation()}, then say a number, such as “number two”.</p>
-          )}
-        </div>
-        <KioskTalk {...talk} />
-      </footer>
+      {rack ? (
+        <>
+          <main className="kiosk__main kiosk__main--mirror">
+            <KioskTryOn rack={rack} onCycle={advanceTryOn}>
+              <div className="kiosk-mirror__overlay">
+                <Captions screen={screen} hint={mirrorHint(rack)} />
+                <KioskTalk {...talk} />
+              </div>
+            </KioskTryOn>
+          </main>
+          <KioskStrip rack={rack} />
+        </>
+      ) : (
+        <>
+          <main className="kiosk__main">
+            {welcoming ? (
+              <section className="kiosk-welcome">
+                <p className="kiosk-welcome__invite">{invitation()} to begin</p>
+                <ul className="kiosk-welcome__examples">
+                  {KIOSK.examples.map((example) => (
+                    <li key={example}>“{example}”</li>
+                  ))}
+                </ul>
+              </section>
+            ) : (
+              <section className="kiosk-cards" aria-live="polite">
+                {screen.cards.map((card) => (
+                  <Card key={`${card.number}-${card.name}`} card={card} />
+                ))}
+              </section>
+            )}
+          </main>
+          <footer className="kiosk__footer">
+            <div className="kiosk-orb" aria-hidden="true" />
+            <Captions screen={screen} hint={welcoming ? null : `${invitation()}, then say a number, such as “number two”.`} />
+            <KioskTalk {...talk} />
+          </footer>
+        </>
+      )}
 
       {error && <div className="kiosk__error">{error}</div>}
       {!started && (
         <button type="button" className="kiosk__start" onClick={start}>
           Start kiosk
-          <small>Allows the microphone and the kiosk's voice</small>
+          <small>Allows the microphone, the camera and the kiosk's voice</small>
         </button>
       )}
     </div>

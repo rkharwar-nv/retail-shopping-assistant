@@ -313,152 +313,257 @@
   color: var(--kiosk-muted);
 }
 
-/* The try-on: the dressed shopper fills the height, the rack sits beside them. */
-.kiosk-try-on {
+/* The mirror: the dressed shopper fills everything between the top bar and the strip. */
+.kiosk--mirror .kiosk__header {
+  padding: 0.9rem 2rem;
+}
+
+.kiosk__main--mirror {
+  padding: 0 1.25rem;
+  align-items: stretch;
+}
+
+.kiosk-mirror {
+  position: relative;
   width: 100%;
   height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
-  gap: 1.5rem;
-  padding-bottom: 1rem;
-  min-height: 0;
-}
-
-@media (orientation: portrait) {
-  .kiosk-try-on {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  .kiosk-try-on__rack {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-}
-
-.kiosk-try-on__mirror {
-  position: relative;
-  margin: 0;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--kiosk-panel);
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   overflow: hidden;
-}
-
-.kiosk-try-on__mirror {
+  background: var(--kiosk-panel);
   isolation: isolate;
 }
 
-.kiosk-try-on__backdrop {
+.kiosk-mirror__backdrop {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: blur(28px) brightness(0.55);
+  filter: blur(28px) brightness(0.5);
   transform: scale(1.15);
   z-index: -1;
 }
 
-.kiosk-try-on__result {
-  height: 100%;
+.kiosk-mirror__result {
   width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 
-.kiosk-try-on__waiting {
-  font-size: clamp(1.8rem, 3vw, 2.6rem);
-  font-weight: 300;
-  color: var(--kiosk-muted);
+.kiosk-mirror__camera {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
-.kiosk-try-on__camera {
-  position: absolute;
-  right: 1rem;
-  bottom: 1rem;
-  width: 18%;
-  min-width: 7rem;
-  border-radius: 0.75rem;
-  transform: scaleX(-1);
-  opacity: 0.85;
-}
-
-.kiosk-try-on__mirror figcaption {
-  position: absolute;
-  left: 1.25rem;
-  bottom: 1rem;
+.kiosk-mirror__waiting {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  align-items: center;
+  gap: 1.5rem;
+  height: 100%;
+  padding: 2rem 0 9rem;
+  color: var(--kiosk-muted);
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  font-weight: 300;
 }
 
-.kiosk-try-on__wearing {
-  font-size: 1.8rem;
+.kiosk-mirror__waiting p {
+  margin: 0;
+}
+
+.kiosk-mirror__photos {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.kiosk-mirror__photos img {
+  flex: 1;
+  min-height: 0;
+  max-width: 40vw;
+  object-fit: contain;
+  border-radius: 0.75rem;
+}
+
+/* What is on, top left; captions and the talk button along the bottom, over the picture. */
+.kiosk-mirror__wearing {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: 70%;
+  padding: 0.6rem 1.2rem 0.6rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(18, 17, 16, 0.6);
+  backdrop-filter: blur(8px);
+  font-size: 1.5rem;
   font-weight: 600;
 }
 
-.kiosk-try-on__status {
-  font-size: 1.2rem;
+.kiosk-mirror__wearing small {
+  font-size: 1.1rem;
+  font-weight: 400;
   color: var(--kiosk-muted);
 }
 
-.kiosk-try-on__side {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1.5rem;
-  min-height: 0;
+.kiosk-mirror__number {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--kiosk-accent);
+  color: var(--kiosk-bg);
+  font-weight: 700;
 }
 
-.kiosk-try-on__rack {
+.kiosk-mirror__overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2rem;
+  padding: 3rem 1.5rem 1.25rem;
+  background: linear-gradient(to top, rgba(18, 17, 16, 0.85), rgba(18, 17, 16, 0));
+}
+
+.kiosk-mirror__overlay .kiosk-captions__heard,
+.kiosk-mirror__overlay .kiosk-captions__spoken {
+  font-size: clamp(1.3rem, 2vw, 1.9rem);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+/* The strip: the current look opened up, the others as thumbnails, all numbered. */
+.kiosk-strip {
+  height: 22vh;
+  min-height: 9rem;
+  padding: 0.9rem 1.25rem 1.1rem;
+  overflow: hidden;
+}
+
+.kiosk-strip__looks {
+  height: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  overflow: hidden;
+  gap: 0.9rem;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.kiosk-try-on__rack li {
+.kiosk-strip__look {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex: none;
+  height: 100%;
   padding: 0.5rem;
   border: 2px solid transparent;
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   background: var(--kiosk-panel);
-  font-size: 1.2rem;
-  opacity: 0.6;
+  opacity: 0.7;
+  transition: opacity 0.3s, border-color 0.3s;
 }
 
-.kiosk-try-on__rack li.is-current {
+.kiosk-strip__look.is-current {
   border-color: var(--kiosk-accent);
   opacity: 1;
 }
 
-.kiosk-try-on__rack img {
-  width: 4.5rem;
-  height: 4.5rem;
+.kiosk-strip__look .kiosk-card__number {
+  top: 0.4rem;
+  left: 0.4rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  font-size: 1.2rem;
+  z-index: 1;
+}
+
+.kiosk-strip__thumb {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kiosk-strip__thumb img {
+  flex: 1;
+  min-height: 0;
+  width: 7rem;
   object-fit: cover;
-  border-radius: 0.5rem;
+  border-radius: 0.6rem;
 }
 
-.kiosk-try-on__rack .kiosk-card__number {
-  top: -0.5rem;
-  left: -0.5rem;
-  width: 2rem;
-  height: 2rem;
-  font-size: 1.1rem;
-}
-
-.kiosk-try-on__hint {
+.kiosk-strip__pieces {
+  height: 100%;
   margin: 0;
-  font-size: 1.3rem;
+  padding: 0 0 0 2.6rem;
+  list-style: none;
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.kiosk-strip__piece {
+  width: 9.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 0;
+}
+
+.kiosk-strip__piece img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 0.6rem;
+}
+
+.kiosk-strip__piece-name {
+  font-size: 0.95rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kiosk-strip__price {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--kiosk-accent);
+}
+
+.kiosk-strip__piece--accessory {
+  width: 7.5rem;
+}
+
+.kiosk-strip__style-label {
+  align-self: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--kiosk-muted);
+}
+
+@media (orientation: portrait) {
+  .kiosk-strip {
+    height: 18vh;
+  }
 }

@@ -235,8 +235,8 @@ def test_this_one_means_the_garment_being_worn(said, sent):
 def _asked_while_wearing(query: str, trying_on: bool = True) -> str:
     kiosk, _, _, assistant = _kiosk(Reply(text="Added."))
     kiosk._shown = ["Black Satin Lace-Up Dress", "Vivacious Velvet Dress"]
-    kiosk._trying_on, kiosk._rack = trying_on, ["dress-1", "dress-2"]
-    kiosk.screen_wearing("Vivacious Velvet Dress")
+    kiosk._rack = ["dress-1", "dress-2"]
+    kiosk.screen_wearing("Vivacious Velvet Dress" if trying_on else None, rack_size=2)
     asyncio.run(kiosk._answer(query))
     return assistant.asked[-1]
 
@@ -253,6 +253,25 @@ def test_a_numbered_card_wins_over_the_worn_garment():
 
 def test_this_one_is_left_alone_once_the_try_on_is_closed():
     assert _asked_while_wearing("add this one to my bag", trying_on=False) == "add this one to my bag"
+
+
+def test_the_screen_says_when_the_mirror_is_open_and_how_many_looks_it_has():
+    kiosk, told, said, _ = _kiosk(Reply(text="unused"))
+    kiosk.screen_wearing("Navy Blouse with the White Skirt", [{"name": "Strappy Heels", "category": "heels"}], 6)
+    assert kiosk._trying_on and kiosk._rack_size == 6
+
+    asyncio.run(kiosk._heard("Hey Avi, next"))
+    assert _controls(told) == ["next"] and said == []
+
+    kiosk.screen_wearing(None, [], 0)
+    assert not kiosk._trying_on
+
+
+def test_numbers_on_screen_come_from_the_screen():
+    kiosk, _, _, assistant = _kiosk(Reply(text="Added."))
+    kiosk.screen_numbers(["Navy Blouse with the White Skirt", "Velvet Dress"])
+    asyncio.run(kiosk._answer("add number one in size 6"))
+    assert assistant.asked[-1] == "add the Navy Blouse with the White Skirt in size 6"
 
 
 def test_a_new_shopper_ends_the_try_on():
