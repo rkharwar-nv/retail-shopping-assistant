@@ -113,7 +113,8 @@ sleep 8; grep -a 'Speech:' .local-run/kiosk-agent.log   # "Speech: ElevenLabs" o
 
 Settings, all optional: `KIOSK_SHOP_URL` (default `http://127.0.0.1:8009`), `KIOSK_SPEECH_URL`
 (`http://127.0.0.1:7998`), `KIOSK_VOICE` (Magpie voice, `John`), `KIOSK_ELEVENLABS_VOICE`
-(voice ID, Daniel), `KIOSK_ELEVENLABS_TTS_MODEL`, `KIOSK_ELEVENLABS_STT_MODEL`.
+(voice ID, Laura), `KIOSK_ELEVENLABS_SPEED` (0.7 to 1.2, `1.15`), `KIOSK_ELEVENLABS_TTS_MODEL`,
+`KIOSK_ELEVENLABS_STT_MODEL`.
 
 ## 5. Kiosk page
 

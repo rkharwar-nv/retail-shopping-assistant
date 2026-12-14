@@ -10,7 +10,8 @@ Settings (environment variables, all optional):
     KIOSK_SHOP_URL     shopping assistant orchestrator, default http://127.0.0.1:8009
     KIOSK_VOICE        Magpie voice, default John
     ELEVENLABS_API_KEY when set, ElevenLabs hears and speaks instead of the speech server
-    KIOSK_ELEVENLABS_VOICE      ElevenLabs voice ID, default Daniel
+    KIOSK_ELEVENLABS_VOICE      ElevenLabs voice ID, default Laura
+    KIOSK_ELEVENLABS_SPEED      0.7 to 1.2, default 1.15
     KIOSK_ELEVENLABS_TTS_MODEL  default eleven_flash_v2_5
     KIOSK_ELEVENLABS_STT_MODEL  default scribe_v2
 """
@@ -32,6 +33,7 @@ from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 from voice_kiosk.agent.kiosk import KioskConversation
 from voice_kiosk.agent.shopping import ShoppingAssistant
 from voice_kiosk.agent.speech import (
+    ELEVENLABS_SPEED,
     ELEVENLABS_STT_MODEL,
     ELEVENLABS_TTS_MODEL,
     ELEVENLABS_VOICE,
@@ -64,6 +66,7 @@ def speech_services(session: aiohttp.ClientSession):
                 api_key=ELEVENLABS_API_KEY,
                 voice=env("KIOSK_ELEVENLABS_VOICE", ELEVENLABS_VOICE),
                 model=env("KIOSK_ELEVENLABS_TTS_MODEL", ELEVENLABS_TTS_MODEL),
+                speed=float(env("KIOSK_ELEVENLABS_SPEED", ELEVENLABS_SPEED)),
             ),
         )
     logger.info(f"Speech: speech server at {SPEECH_URL}")

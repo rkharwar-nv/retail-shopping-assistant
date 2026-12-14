@@ -22,8 +22,10 @@ ASR_SAMPLE_RATE = 16000
 TTS_SAMPLE_RATE = 22050
 ELEVENLABS_TTS_MODEL = "eleven_flash_v2_5"
 ELEVENLABS_STT_MODEL = "scribe_v2"
-# Daniel: a steady, formal stock voice.
-ELEVENLABS_VOICE = "onwK4e9ZLuTAKqWW03F9"
+# Laura: a young, upbeat stock voice with attitude, suited to a fashion floor.
+ELEVENLABS_VOICE = "FGY2WhTYpPnrIDTdsKH5"
+# ElevenLabs accepts 0.7 to 1.2; a little brisk keeps shoppers from waiting on the kiosk.
+ELEVENLABS_SPEED = 1.15
 WAKE_NAME = "Avi"
 
 
@@ -128,7 +130,14 @@ class KioskElevenLabsTTSService(ElevenLabsTTSService):
             yield frame
 
 
-def elevenlabs_tts(*, api_key: str, voice: str = ELEVENLABS_VOICE, model: str = ELEVENLABS_TTS_MODEL):
+def elevenlabs_tts(
+    *,
+    api_key: str,
+    voice: str = ELEVENLABS_VOICE,
+    model: str = ELEVENLABS_TTS_MODEL,
+    speed: float = ELEVENLABS_SPEED,
+):
     return KioskElevenLabsTTSService(
-        api_key=api_key, settings=ElevenLabsTTSSettings(model=model, voice=voice)
+        api_key=api_key,
+        settings=ElevenLabsTTSSettings(model=model, voice=voice, speed=min(max(speed, 0.7), 1.2)),
     )
