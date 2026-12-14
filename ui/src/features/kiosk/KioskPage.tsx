@@ -12,6 +12,7 @@ import React, { useEffect, useState } from "react";
 import { fetchCart } from "../../api/cart";
 import type { CartSnapshot } from "../../types";
 import { KIOSK } from "./config";
+import KioskTalk, { invitation } from "./KioskTalk";
 import KioskTryOn from "./KioskTryOn";
 import { formatPrice, sizeRange, type KioskCard, type KioskState } from "./screen";
 import { useKioskAgent } from "./useKioskAgent";
@@ -20,7 +21,7 @@ import "./kiosk.css";
 const STATE_LABEL: Record<KioskState, string> = {
   offline: "Reconnecting",
   connecting: "Connecting",
-  idle: `Say “${KIOSK.wakePhrase}”`,
+  idle: "",
   listening: "Listening",
   thinking: "Thinking",
   speaking: "Speaking",
@@ -79,7 +80,7 @@ const Bag: React.FC<{ cart: CartSnapshot | null }> = ({ cart }) => {
 };
 
 const KioskPage: React.FC = () => {
-  const { screen, started, start, error, audioRef, advanceTryOn } = useKioskAgent();
+  const { screen, started, start, error, audioRef, advanceTryOn, talk } = useKioskAgent();
   const cart = useCart(screen.cartId, screen.cartVersion);
   const welcoming = !screen.cards.length && !screen.heard;
 
@@ -96,7 +97,7 @@ const KioskPage: React.FC = () => {
           <KioskTryOn tryOn={screen.tryOn} onCycle={advanceTryOn} />
         ) : welcoming ? (
           <section className="kiosk-welcome">
-            <p className="kiosk-welcome__invite">Say “{KIOSK.wakePhrase}” to begin</p>
+            <p className="kiosk-welcome__invite">{invitation()} to begin</p>
             <ul className="kiosk-welcome__examples">
               {KIOSK.examples.map((example) => (
                 <li key={example}>“{example}”</li>
@@ -115,13 +116,14 @@ const KioskPage: React.FC = () => {
       <footer className="kiosk__footer">
         <div className="kiosk-orb" aria-hidden="true" />
         <div className="kiosk-captions" aria-live="polite">
-          <span className="kiosk-captions__state">{screen.progress || STATE_LABEL[screen.state]}</span>
+          <span className="kiosk-captions__state">{screen.progress || STATE_LABEL[screen.state] || invitation()}</span>
           {screen.heard && <p className="kiosk-captions__heard">“{screen.heard}”</p>}
           {screen.spoken && <p className="kiosk-captions__spoken">{screen.spoken}</p>}
           {!screen.heard && !welcoming && screen.state === "idle" && (
-            <p className="kiosk-captions__hint">Say “{KIOSK.wakePhrase}” and a number, such as “number two”.</p>
+            <p className="kiosk-captions__hint">{invitation()}, then say a number, such as “number two”.</p>
           )}
         </div>
+        <KioskTalk {...talk} />
       </footer>
 
       {error && <div className="kiosk__error">{error}</div>}

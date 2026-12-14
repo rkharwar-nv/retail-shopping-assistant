@@ -12,6 +12,7 @@ import { SmallWebRTCTransport } from "@pipecat-ai/small-webrtc-transport";
 
 import { KIOSK } from "./config";
 import { applyMessage, initialScreen, type KioskScreen, type KioskState } from "./screen";
+import { usePushToTalk } from "./usePushToTalk";
 
 type Action = { type: "message"; message: Record<string, unknown> } | { type: "connection"; state: KioskState };
 
@@ -60,6 +61,8 @@ export const useKioskAgent = () => {
     clientRef.current = client;
     try {
       await client.startBotAndConnect({ endpoint: `${KIOSK.agentUrl}/start`, requestData: {} });
+      // Asked for on the operator's click, then muted until the talk key is held.
+      if (KIOSK.pushToTalk) client.enableMic(false);
       setError(null);
     } catch (reason) {
       setError(`Cannot reach the voice agent: ${reason instanceof Error ? reason.message : String(reason)}`);
@@ -105,5 +108,8 @@ export const useKioskAgent = () => {
     }
   }, [wearing?.key, wearing?.name]);
 
-  return { screen, started, start, error, audioRef, advanceTryOn };
+  const talkClient = useCallback(() => clientRef.current, []);
+  const talk = usePushToTalk(talkClient, KIOSK.pushToTalk && started);
+
+  return { screen, started, start, error, audioRef, advanceTryOn, talk };
 };

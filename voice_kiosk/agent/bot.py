@@ -10,6 +10,8 @@ Settings (environment variables, all optional):
     KIOSK_SHOP_URL     shopping assistant orchestrator, default http://127.0.0.1:8009
     KIOSK_VOICE        Magpie voice, default John
     ELEVENLABS_API_KEY when set, ElevenLabs hears and speaks instead of the speech server
+    KIOSK_PUSH_TO_TALK on (default): hear only while the page's talk key or button is held;
+                       off: an open microphone woken by "Hey Avi"
     KIOSK_ELEVENLABS_VOICE      ElevenLabs voice ID, default Laura
     KIOSK_ELEVENLABS_SPEED      0.7 to 1.2, default 1.15
     KIOSK_ELEVENLABS_TTS_MODEL  default eleven_flash_v2_5
@@ -30,7 +32,7 @@ from pipecat.runner.types import RunnerArguments, SmallWebRTCRunnerArguments
 from pipecat.transports.base_transport import TransportParams
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
 
-from voice_kiosk.agent.kiosk import KioskConversation
+from voice_kiosk.agent.kiosk import KioskConversation, KioskSettings
 from voice_kiosk.agent.shopping import ShoppingAssistant
 from voice_kiosk.agent.speech import (
     ELEVENLABS_SPEED,
@@ -47,6 +49,8 @@ SPEECH_URL = os.environ.get("KIOSK_SPEECH_URL", "http://127.0.0.1:7998")
 SHOP_URL = os.environ.get("KIOSK_SHOP_URL", "http://127.0.0.1:8009")
 VOICE = os.environ.get("KIOSK_VOICE", "John")
 ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+# Must match the kiosk page's, which start_all.sh passes the same setting.
+PUSH_TO_TALK = os.environ.get("KIOSK_PUSH_TO_TALK", "on").strip().lower() not in ("off", "false", "0", "no")
 # Both recognizers transcribe whole utterances, so wait for a short pause before sending one.
 END_OF_SPEECH_SECONDS = 0.6
 
@@ -87,7 +91,7 @@ async def bot(runner_args: RunnerArguments):
     assistant = ShoppingAssistant(SHOP_URL)
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120)) as session:
         stt, tts = speech_services(session)
-        conversation = KioskConversation(assistant)
+        conversation = KioskConversation(assistant, KioskSettings(push_to_talk=PUSH_TO_TALK))
         pipeline = Pipeline(
             [
                 transport.input(),
@@ -107,8 +111,12 @@ async def bot(runner_args: RunnerArguments):
 
         @task.rtvi.event_handler("on_client_message")
         async def on_client_message(_rtvi, message):
-            if message.type == "try_on_wearing" and isinstance(message.data, dict):
+            if not isinstance(message.data, dict):
+                return
+            if message.type == "try_on_wearing":
                 conversation.screen_wearing(message.data.get("name"))
+            elif message.type == "push_to_talk":
+                await conversation.push_to_talk(bool(message.data.get("held")))
 
         @transport.event_handler("on_client_disconnected")
         async def on_client_disconnected(_transport, _client):

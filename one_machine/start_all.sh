@@ -13,7 +13,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-# WEARACT_DIR, GPU and KIOSK_TRY_ON_FRAME.
+# WEARACT_DIR, GPU and the kiosk's settings (KIOSK_*).
 . "$ROOT/one_machine/wearact.env"
 BUILD=""
 [[ "${1:-}" == --build ]] && BUILD=--build
@@ -125,12 +125,18 @@ if [[ ! -d ui/node_modules ]]; then
 fi
 [[ -e ui/public/images ]] || cp -r shared/images ui/public/images
 # The page reads its settings when the container starts, so a changed one means a new container.
-try_on_frame="$KIOSK_TRY_ON_FRAME"
-kiosk_frame="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' kiosk-ui 2> /dev/null |
-  sed -n 's/^VITE_KIOSK_TRY_ON_FRAME=//p')"
-if docker inspect kiosk-ui > /dev/null 2>&1 && [[ "$kiosk_frame" != "$try_on_frame" ]]; then
+page_settings=(
+  "VITE_KIOSK_TRY_ON_FRAME=$KIOSK_TRY_ON_FRAME"
+  "VITE_KIOSK_PUSH_TO_TALK=$KIOSK_PUSH_TO_TALK"
+)
+page_env=()
+for setting in "${page_settings[@]}"; do page_env+=(-e "$setting"); done
+wanted="$(printf '%s\n' "${page_settings[@]}" | sort)"
+running="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' kiosk-ui 2> /dev/null |
+  grep '^VITE_KIOSK_' | sort || true)"
+if docker inspect kiosk-ui > /dev/null 2>&1 && [[ "$running" != "$wanted" ]]; then
   docker rm -f kiosk-ui > /dev/null
-  echo "try-on frame is now $try_on_frame; replacing the kiosk page's container"
+  echo "kiosk page settings changed ($(echo $wanted)); replacing its container"
 fi
 if container_up kiosk-ui; then
   echo "already running"
@@ -138,7 +144,7 @@ elif docker inspect kiosk-ui > /dev/null 2>&1; then
   docker start kiosk-ui > /dev/null && echo "started"
 else
   docker run -d --name kiosk-ui --restart unless-stopped --network host \
-    --user "$(id -u):$(id -g)" -e HOME=/tmp -e PORT=3001 -e VITE_KIOSK_TRY_ON_FRAME="$try_on_frame" \
+    --user "$(id -u):$(id -g)" -e HOME=/tmp -e PORT=3001 "${page_env[@]}" \
     -v "$ROOT/ui":/app -w /app \
     node:24 npx vite --host 127.0.0.1 > /dev/null
   echo "started"

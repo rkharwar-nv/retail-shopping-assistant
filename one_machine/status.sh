@@ -35,8 +35,9 @@ row "Kiosk page :3001/voice" "one_machine/start_all.sh; docker logs kiosk-ui" ht
 
 speech="$(grep -a -o 'Speech: .*' .local-run/kiosk-agent.log 2>/dev/null | tail -1)"
 echo "  Kiosk speech: ${speech:-not chosen yet (logged when the first browser connects)}"
-frame="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' kiosk-ui 2> /dev/null |
-  sed -n 's/^VITE_KIOSK_TRY_ON_FRAME=//p')"
-echo "  Kiosk try-on frame: ${frame:-auto} (KIOSK_TRY_ON_FRAME in one_machine/wearact.env)"
+page_env="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' kiosk-ui 2> /dev/null)"
+frame="$(sed -n 's/^VITE_KIOSK_TRY_ON_FRAME=//p' <<< "$page_env")"
+talk="$(sed -n 's/^VITE_KIOSK_PUSH_TO_TALK=//p' <<< "$page_env")"
+echo "  Kiosk try-on frame: ${frame:-auto}, push to talk: ${talk:-on} (one_machine/wearact.env)"
 echo "  GPU memory: $(nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader 2>/dev/null)"
 exit "$fail"

@@ -164,6 +164,41 @@
   min-width: 0;
 }
 
+/* Hold to talk: big enough to find without looking, and obvious while held. */
+.kiosk-talk {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.75rem;
+  border: 2px solid var(--kiosk-accent);
+  border-radius: 999px;
+  background: rgba(201, 169, 110, 0.12);
+  color: var(--kiosk-ink);
+  font: inherit;
+  font-size: 1.35rem;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.kiosk-talk svg {
+  width: 2rem;
+  height: 2rem;
+  fill: var(--kiosk-accent);
+}
+
+.kiosk-talk.is-held {
+  background: var(--kiosk-accent);
+  color: var(--kiosk-bg);
+  transform: scale(1.04);
+}
+
+.kiosk-talk.is-held svg {
+  fill: var(--kiosk-bg);
+}
+
 .kiosk-captions__state {
   display: block;
   font-size: 1.1rem;

@@ -18,8 +18,14 @@ The screen is told what is happening with RTVI server messages:
     {"kind": "try_on", "garments": [...], "cycle": bool}
     {"kind": "try_on_control", "action": "next" | "previous" | "hold" | "cycle" | "stop"}
 
-and tells us, as an RTVI client message, which garment the try-on is showing:
+and tells us, as RTVI client messages, which garment the try-on is showing and when the
+talk key or button is held:
     try_on_wearing {"product_id": ..., "name": ...}   (name null once it closes)
+    push_to_talk {"held": bool}
+
+With push to talk (KioskSettings.push_to_talk) the screen keeps the microphone off unless
+the key is held, so everything heard after a press is taken, without "Hey Avi", and a
+press cuts the kiosk off mid-sentence. The wake phrase rules above are for an open mic.
 
 A try-on is started by the assistant ("try on number two", "which of these looks best").
 Several garments change by themselves on screen. While it is open, "stay on this", "keep
@@ -59,6 +65,10 @@ ONE_MOMENT = "One moment."
 HELP = (
     "You can ask me to find something, compare pieces, or add one to your bag. "
     "Start with Hey Avi, and I'm listening."
+)
+HELP_PUSH_TO_TALK = (
+    "Hold the talk button while you speak. Ask me for a look, say next or previous, "
+    "or ask me to add what you're wearing to your bag."
 )
 START_OVER = "Certainly. Let's begin afresh."
 GOODBYE = "Thank you for visiting. Goodbye."
@@ -158,6 +168,9 @@ TRY_ON_COMMANDS = {
 
 @dataclass
 class KioskSettings:
+    # The screen keeps the microphone off unless a key or button is held, so whatever is heard
+    # after a press is meant for the kiosk: no "Hey Avi", and no echo of its own voice.
+    push_to_talk: bool = False
     follow_up_seconds: float = 10.0
     idle_reset_seconds: float = 90.0
     try_on_idle_reset_seconds: float = 300.0
@@ -247,6 +260,10 @@ class KioskConversation(FrameProcessor):
         # The garment the screen says is on now; it cycles and steps without asking us.
         self._wearing: str | None = None
         self._speaking = False
+        # Push to talk: held now, and pressed since the last thing heard (the transcript
+        # arrives after the release).
+        self._held = False
+        self._pressed_since_heard = False
         self._heard_during_speech = False
         self._started_in_window = False
         self._state = "idle"
@@ -274,8 +291,7 @@ class KioskConversation(FrameProcessor):
             if self._thinking:
                 await self._tell_state("thinking")
             else:
-                self._listening_until = time.monotonic() + self._settings.follow_up_seconds
-                await self._tell_state("listening")
+                await self._open_follow_up()
         elif isinstance(frame, VADUserStartedSpeakingFrame):
             self._heard_during_speech = self._speaking or self._thinking
             # The follow-up window counts from when the shopper starts talking, not from
@@ -303,10 +319,17 @@ class KioskConversation(FrameProcessor):
         over_kiosk = self._speaking or self._heard_during_speech
         busy = over_kiosk or self._thinking
         in_window = self._started_in_window or self._listening
+        pressed = self._settings.push_to_talk and self._pressed_since_heard
         self._heard_during_speech = self._started_in_window = False
-        accepted = (
-            after_wake is not None or (in_window and not busy) or (try_on_command is not None and not over_kiosk)
-        )
+        self._pressed_since_heard = self._held
+        if self._settings.push_to_talk:
+            accepted = pressed
+        else:
+            accepted = (
+                after_wake is not None
+                or (in_window and not busy)
+                or (try_on_command is not None and not over_kiosk)
+            )
         await self._tell({"kind": "heard", "text": text, "accepted": accepted})
         if not accepted:
             logger.debug(f"ignored: [{text}]")
@@ -314,7 +337,7 @@ class KioskConversation(FrameProcessor):
 
         self._last_activity = time.monotonic()
         self._listening_until = 0.0
-        if after_wake is not None and (self._speaking or self._thinking):
+        if (after_wake is not None or pressed) and (self._speaking or self._thinking):
             await self._interrupt()
 
         command = command_of(request) if request else None
@@ -323,10 +346,9 @@ class KioskConversation(FrameProcessor):
         elif try_on_command is not None:
             await self._control_try_on(try_on_command)
         elif command == "stop":
-            self._listening_until = time.monotonic() + self._settings.follow_up_seconds
-            await self._tell_state("listening")
+            await self._open_follow_up()
         elif command == "help":
-            await self._say(HELP)
+            await self._say(HELP_PUSH_TO_TALK if self._settings.push_to_talk else HELP)
         elif command in ("start_over", "goodbye"):
             await self._new_shopper()
             await self._say(START_OVER if command == "start_over" else GOODBYE)
@@ -394,8 +416,7 @@ class KioskConversation(FrameProcessor):
             return
         # The screen changing is the answer; nothing is said.
         await self._tell({"kind": "try_on_control", "action": action})
-        self._listening_until = time.monotonic() + self._settings.follow_up_seconds
-        await self._tell_state("listening")
+        await self._open_follow_up()
 
     async def _say_after_first_moment(self, waiting: WaitingWords):
         await asyncio.sleep(self._settings.one_moment_after_seconds)
@@ -417,6 +438,27 @@ class KioskConversation(FrameProcessor):
         self._shown = []
         self._trying_on, self._wearing = False, None
         await self._tell_shopper()
+
+    async def _open_follow_up(self):
+        """After the kiosk's turn: a few seconds when a follow-up needs no "Hey Avi". With push
+        to talk every turn starts with a press, so there is no window to open."""
+        if self._settings.push_to_talk:
+            await self._tell_state("idle")
+            return
+        self._listening_until = time.monotonic() + self._settings.follow_up_seconds
+        await self._tell_state("listening")
+
+    async def push_to_talk(self, held: bool):
+        """The screen's talk key or button, pressed or released. A press cuts the kiosk off."""
+        if held and not self._held:
+            self._pressed_since_heard = True
+            self._last_activity = time.monotonic()
+            if self._speaking or self._thinking:
+                await self._interrupt()
+            await self._tell_state("listening")
+        elif not held and self._held and not self._thinking:
+            await self._tell_state("idle")
+        self._held = held
 
     def screen_wearing(self, name: str | None):
         """The screen's report of the garment on in the try-on, or None when it closed."""

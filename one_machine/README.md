@@ -132,11 +132,11 @@ Open the pages as `localhost`, because browsers only allow the camera and microp
 - **Shopping assistant with try-on:** open http://localhost:3000 and ask for dresses or skirts.
   Each clothing card has **Try on**, and the reply has **Try on all**. Press **Start camera** in
   the pop-out. See [virtual_try_on/README.md](../virtual_try_on/README.md#use-it).
-- **Voice kiosk:** open http://localhost:3001/voice, click **Start kiosk**, and say "Hey Avi, do
-  you have any black dresses?" Then try "tell me about number two", "add number two in size 4"
+- **Voice kiosk:** open http://localhost:3001/voice, click **Start kiosk**, then hold Space (or
+  the talk button) while you say "do you have any black dresses?" Then try "tell me about number two", "add number two in size 4"
   and "start over". The page needs port 3478 forwarded to connect. See
   [voice_kiosk/README.md](../voice_kiosk/README.md#6-open-it-from-your-laptop).
-- **Try on at the kiosk:** after a search, say "Hey Avi, I want to try on number two", or "try
+- **Try on at the kiosk:** after a search, hold to talk and say "I want to try on number two", or "try
   these on, which looks best?". Then "next", "previous" and "stop trying on". `make_env.sh` turns
   this on (`TRY_ON_ENABLED=true`) because WearAct runs on this machine. See
   [Trying clothes on by voice](../voice_kiosk/README.md#trying-clothes-on-by-voice).
@@ -208,7 +208,7 @@ one_machine/stop_all.sh && one_machine/start_all.sh
 | No **Try on** buttons, and everything is ok | The items aren't clothing. Try-on is shown for dresses, skirts, tops and so on, but not shoes, bags or jewelry |
 | WearAct down after a few minutes | Check `~/wearact/demo.log`. See the [wearact README](https://github.com/rkharwar-nv/wearact#troubleshooting) |
 | Kiosk page loads, but the orb stays grey and says "Reconnecting" | Port 3478 isn't forwarded to your laptop |
-| Kiosk connects but never answers | Say "Hey Avi" first. See [voice_kiosk/README.md](../voice_kiosk/README.md#troubleshooting) |
+| Kiosk connects but never answers | Hold Space or the talk button while speaking. See [voice_kiosk/README.md](../voice_kiosk/README.md#troubleshooting) |
 | Kiosk try-on is a narrow strip, or a short band, with blur around it | The video's shape doesn't match the screen. See [Check the kiosk's screen shape](#check-the-kiosks-screen-shape-before-a-demo) |
 | `Missing .env` | Run step 4 |
 

@@ -8,6 +8,17 @@ export const KIOSK = {
    */
   agentUrl: import.meta.env.VITE_KIOSK_AGENT_URL || "/kiosk-agent",
   wakePhrase: "Hey Avi",
+  /**
+   * The microphone is on only while the talk key or on-screen button is held. "off" gives an
+   * open microphone woken by the wake phrase. KIOSK_PUSH_TO_TALK in one_machine/wearact.env
+   * sets it here and in the voice agent, which must agree.
+   */
+  pushToTalk: (import.meta.env.VITE_KIOSK_PUSH_TO_TALK || "on") !== "off",
+  /** A KeyboardEvent.code; ?ptt_key=F13 on the address wins, for a pedal that types F13. */
+  pushToTalkKey: "Space",
+  pushToTalkKeyParam: "ptt_key",
+  /** The microphone stays on this long after the release, so the last word gets through. */
+  releaseTailMs: 400,
   /** Seconds between attempts to reconnect to the agent. */
   reconnectSeconds: 3,
   /**

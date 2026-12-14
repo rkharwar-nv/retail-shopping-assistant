@@ -1,8 +1,8 @@
 # Voice kiosk (optional)
 
-An in-store kiosk with a screen, a microphone and a speaker, and no keyboard or touch. The
-shopper says "Hey Avi", then talks to the shopping assistant. Products appear as numbered
-cards, so "add number two in size 4" works. Replies are spoken and captioned, the bag is shown,
+An in-store kiosk with a screen, a microphone, a speaker and one talk button. The shopper
+holds the button (or Space, or a push-to-talk pedal) and talks to the shopping assistant.
+Products appear numbered, so "add number two in size 4" works. Replies are spoken and captioned, the bag is shown,
 and the kiosk starts afresh for the next shopper after 90 seconds of quiet or "start over".
 
 ## How it fits together
@@ -141,8 +141,21 @@ ssh -L 3000:127.0.0.1:3000 -L 3001:127.0.0.1:3001 -L 3478:127.0.0.1:3478 <machin
 ```
 
 Open http://localhost:3001/voice, click **Start kiosk** once (it allows the microphone and the
-kiosk's voice), and say "Hey Avi, do you have any black dresses?". Then "tell me about number
-two", "add number two in size 4", "start over".
+kiosk's voice), then hold Space while you say "do you have any black dresses?". Then "tell me
+about number two", "add number two in size 4", "start over".
+
+### Push to talk
+
+The microphone is on only while Space or the on-screen talk button is held, and for 0.4 s after,
+so the last word gets through. Whatever is said while it's held goes to the assistant, with no
+wake phrase, and pressing it while the kiosk is talking cuts it off. The kiosk never hears its
+own voice, because the microphone is off while it talks.
+
+A foot pedal or push-to-talk microphone that types a key works the same way. Open
+`/voice?ptt_key=F13` for one that types F13 (any
+[KeyboardEvent.code](https://developer.mozilla.org/docs/Web/API/KeyboardEvent/code)). For an
+open microphone woken by "Hey Avi" instead, set `KIOSK_PUSH_TO_TALK="off"` in
+[one_machine/wearact.env](../one_machine/wearact.env), stop the agent, and rerun `start_all.sh`.
 
 A real kiosk browser starts without the click: open `/voice?autostart=1` in Chrome started with
 `--kiosk --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required`.
@@ -196,7 +209,8 @@ or `?tryon_frame=832x480` on the page's address, fixes it; see
 | --- | --- |
 | Page loads, orb stays grey, "Reconnecting" | TURN not reachable from the browser: forward 3478 (step 6); check `docker ps` shows `kiosk-turn`. The agent log shows `ICE connection state is checking` then `Peer connection lost` |
 | "Cannot reach the voice agent" | The agent is not running on 7860, or the dev server is not on 3001 |
-| Connected, but nothing is heard | No "Hey Avi": the kiosk ignores speech without it, except for 10 s after it finishes speaking |
+| Connected, but nothing is heard | Hold the talk button or Space while speaking. The page must have focus for Space: click it once. With `KIOSK_PUSH_TO_TALK="off"`, start with "Hey Avi" |
+| The button lights up but nothing is heard | The page and the agent disagree on push to talk: the agent was started before `KIOSK_PUSH_TO_TALK` changed. Stop it (`pkill -f voice_kiosk.agent.bot`) and rerun `start_all.sh` |
 | "I couldn't reach the shop just now" | Orchestrator down or not rebuilt from this branch (`/speech/brief` 404) |
 | Replies read whole product lists | Orchestrator not rebuilt from this branch; the spoken brief is written there |
 | "Try on number two" gets a reply but no camera | The orchestrator lacks `TRY_ON_ENABLED=true` (check `docker exec orchestrator env \| grep TRY_ON`), or WearAct is down (`curl -s localhost:3001/tryon/health`) |
