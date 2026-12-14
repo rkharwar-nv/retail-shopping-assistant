@@ -5,7 +5,7 @@
  * Webcam access and frame grabbing for the live try-on.
  */
 
-import { TRY_ON } from "./config";
+import { PORTRAIT_FRAME, TRY_ON, type FrameSize } from "./config";
 
 /** Browsers only offer the camera on https or localhost pages. */
 export const openCamera = async (): Promise<MediaStream> => {
@@ -25,9 +25,10 @@ export const closeCamera = (stream: MediaStream | null): void => {
 /** The centre of the video, cropped to fill the try-on frame, as JPEG. */
 export const grabFrame = (
   video: HTMLVideoElement,
-  canvas: HTMLCanvasElement
+  canvas: HTMLCanvasElement,
+  size: FrameSize = PORTRAIT_FRAME
 ): Promise<Blob | null> => {
-  const { width, height } = TRY_ON;
+  const { width, height } = size;
   const sourceWidth = video.videoWidth;
   const sourceHeight = video.videoHeight;
   const context = canvas.getContext("2d");

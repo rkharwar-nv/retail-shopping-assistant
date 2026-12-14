@@ -27,6 +27,19 @@ export const TRY_ON = {
   categories: ["apparel", "blouses", "camisoles", "dresses", "jumpsuits", "skirts", "sweaters"],
 } as const;
 
+export interface FrameSize {
+  width: number;
+  height: number;
+}
+
+/** WearAct-480p's 9:16 bucket, the default and the product page's size. */
+export const PORTRAIT_FRAME: FrameSize = { width: TRY_ON.width, height: TRY_ON.height };
+/** Its 16:9 bucket: the same pixels, so the same speed, filling a landscape screen. */
+export const LANDSCAPE_FRAME: FrameSize = { width: TRY_ON.height, height: TRY_ON.width };
+
+export const frameSizeFor = (screenWidth: number, screenHeight: number): FrameSize =>
+  screenWidth > screenHeight ? LANDSCAPE_FRAME : PORTRAIT_FRAME;
+
 export const tryOnHealthUrl = (): string => `${TRY_ON.basePath}/health`;
 
 export const tryOnSocketUrl = (location: Location = window.location): string => {

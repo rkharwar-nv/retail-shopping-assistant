@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { closeCamera, grabFrame, openCamera } from "../tryOn/camera";
-import { TRY_ON, tryOnSocketUrl } from "../tryOn/config";
+import { frameSizeFor, TRY_ON, tryOnSocketUrl } from "../tryOn/config";
 import { loadGarmentImage, promptFor, type Garment } from "../tryOn/garments";
 import { TryOnStream, type GarmentRequest, type TryOnStatus } from "../tryOn/tryOnStream";
 
@@ -83,16 +83,20 @@ export const useLiveTryOn = (garment: Garment | null): LiveTryOn => {
         if (!first) return;
         const request = await garmentRequest(first);
         if (ended) return;
-        stream = new TryOnStream(tryOnSocketUrl(), request, {
-          onStatus: setStatus,
-          onFrame: show,
-          onNotice: setNotice,
-        });
+        // A landscape screen gets a landscape frame; a portrait one would fill a fifth of it.
+        const size = frameSizeFor(window.innerWidth, window.innerHeight);
+        stream = new TryOnStream(
+          tryOnSocketUrl(),
+          request,
+          { onStatus: setStatus, onFrame: show, onNotice: setNotice },
+          undefined,
+          size
+        );
         streamRef.current = stream;
         sentKeyRef.current = first.key;
         frameTimer = window.setInterval(async () => {
           if (!video || !stream?.canSendFrame()) return;
-          const jpeg = await grabFrame(video, canvas);
+          const jpeg = await grabFrame(video, canvas, size);
           if (jpeg) stream.sendFrame(jpeg);
         }, 1000 / TRY_ON.fps);
         followGarment();

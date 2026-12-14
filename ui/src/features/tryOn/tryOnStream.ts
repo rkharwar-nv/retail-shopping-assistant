@@ -15,7 +15,7 @@
  *   client: stop
  */
 
-import { TRY_ON } from "./config";
+import { PORTRAIT_FRAME, TRY_ON, type FrameSize } from "./config";
 
 export type TryOnStatus = "connecting" | "queued" | "starting" | "streaming" | "switching" | "closed";
 
@@ -60,7 +60,9 @@ export class TryOnStream {
     garment: GarmentRequest,
     private handlers: TryOnStreamHandlers,
     createSocket: (url: string) => SocketLike = (target) =>
-      new WebSocket(target) as unknown as SocketLike
+      new WebSocket(target) as unknown as SocketLike,
+    /** Fixed for the session: WearAct rejects a garment change that alters it. */
+    private size: FrameSize = PORTRAIT_FRAME
   ) {
     this.garment = garment;
     this.socket = createSocket(url);
@@ -166,8 +168,8 @@ export class TryOnStream {
       type,
       prompt: this.garment.prompt,
       ref_image: this.garment.refImage,
-      width: TRY_ON.width,
-      height: TRY_ON.height,
+      width: this.size.width,
+      height: this.size.height,
       fps: TRY_ON.fps,
       input_codec: "mjpeg",
       output_codec: "mjpeg",

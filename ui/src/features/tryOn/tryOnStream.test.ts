@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { expect, test } from "vitest";
-import { TRY_ON } from "./config";
+import { frameSizeFor, LANDSCAPE_FRAME, PORTRAIT_FRAME, TRY_ON } from "./config";
 import { SocketLike, TryOnStatus, TryOnStream } from "./tryOnStream";
 
 class FakeSocket implements SocketLike {
@@ -169,4 +169,28 @@ test("Stop tells the server and closes the socket", () => {
   stream.stop();
   expect(socket.json()).toEqual([{ type: "stop" }]);
   expect(stream.currentStatus).toBe("closed");
+});
+
+test("A landscape session starts and changes garments at 832x480, the size WearAct requires to stay put", () => {
+  const socket = new FakeSocket();
+  const noop = () => undefined;
+  const stream = new TryOnStream(
+    "ws://host/tryon/ws",
+    garment,
+    { onStatus: noop, onFrame: noop, onNotice: noop },
+    () => socket,
+    LANDSCAPE_FRAME
+  );
+  socket.server({ type: "session_granted" });
+  socket.server({ type: "started" });
+  stream.changeGarment({ prompt: "second", refImage: "data:image/jpeg;base64,BBBB" });
+  const [start, change] = socket.json();
+  expect(start).toMatchObject({ type: "start", width: 832, height: 480 });
+  expect(change).toMatchObject({ type: "change_garment", width: 832, height: 480 });
+});
+
+test("The frame follows the screen: landscape on a wide screen, portrait otherwise", () => {
+  expect(frameSizeFor(1920, 1080)).toEqual({ width: 832, height: 480 });
+  expect(frameSizeFor(1080, 1920)).toEqual({ width: 480, height: 832 });
+  expect(frameSizeFor(1000, 1000)).toEqual(PORTRAIT_FRAME);
 });
