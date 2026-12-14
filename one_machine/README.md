@@ -209,6 +209,7 @@ one_machine/stop_all.sh && one_machine/start_all.sh
 | WearAct down after a few minutes | Check `~/wearact/demo.log`. See the [wearact README](https://github.com/rkharwar-nv/wearact#troubleshooting) |
 | Kiosk page loads, but the orb stays grey and says "Reconnecting" | Port 3478 isn't forwarded to your laptop |
 | Kiosk connects but never answers | Hold Space or the talk button while speaking. See [voice_kiosk/README.md](../voice_kiosk/README.md#troubleshooting) |
+| Kiosk shows the welcome screen instead of the mirror of outfits | WearAct is down (`curl -s localhost:3001/tryon/health`), or `KIOSK_LOOKS="off"` in [wearact.env](wearact.env). Rerun `start_all.sh` |
 | Kiosk try-on is a narrow strip, or a short band, with blur around it | The video's shape doesn't match the screen. See [Check the kiosk's screen shape](#check-the-kiosks-screen-shape-before-a-demo) |
 | `Missing .env` | Run step 4 |
 

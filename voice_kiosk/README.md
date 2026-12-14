@@ -2,8 +2,11 @@
 
 An in-store kiosk with a screen, a microphone, a speaker and one talk button. The shopper
 holds the button (or Space, or a push-to-talk pedal) and talks to the shopping assistant.
-Products appear numbered, so "add number two in size 4" works. Replies are spoken and captioned, the bag is shown,
-and the kiosk starts afresh for the next shopper after 90 seconds of quiet or "start over".
+With the virtual try-on, the screen is a mirror: the shopper sees themselves in whole outfits,
+which change every 10 s, with the looks numbered along the bottom. Without it, products appear
+as numbered cards. Either way "add number two in size 4" works. Replies are spoken and
+captioned, the bag is shown, and the kiosk starts afresh for the next shopper after 90 seconds
+of quiet or "start over".
 
 ## How it fits together
 
@@ -184,18 +187,24 @@ themselves:
 
 | Say | What happens |
 | --- | --- |
-| "Hey Avi, show me skirts", then "I want to try on number two" | The camera opens and the screen shows them wearing that skirt |
-| "Try these on, which looks best?" | Every clothing card goes on the rack; with several, the screen changes garment every 10 s |
+| "Show me skirts", then "I want to try on number two" | The mirror shows them wearing that skirt |
+| "Try these on, which looks best?" | Every clothing card goes on the rack; with several, the mirror changes look every 10 s |
 | "I want to try a black dress" | The assistant searches, then puts the best match on |
+| "Try a cream sweater with a black skirt" | The assistant searches for both and puts tops and skirts on together, as outfits |
+| "Complete the look", "what shoes go with this?" | Matching shoes, a bag or jewelry appear beside the look being worn |
+| "Add this outfit in size 6", "just the skirt", "add the bag too" | The kiosk tells the assistant which pieces are on screen, so the right ones go in the cart |
 | "Stay on this", "keep going" | Stop or restart the automatic changes |
 | "Next", "previous" | Step through the rack, and stop the automatic changes |
 | "Stop trying on" | Closes the camera and goes back to the cards |
 
-While a try-on is open, the last five need no "Hey Avi" and get no spoken reply: the screen
-changing is the answer. The camera and the try-on session stay open across requests, so asking
+"Stay on this", "next", "previous" and "stop trying on" are handled by the kiosk itself, with no
+spoken reply: the screen changing is the answer. With push to talk off, they also need no
+"Hey Avi". The camera and the try-on session stay open across requests, so asking
 for different garments changes them in place instead of starting again.
 
-The assistant's `virtual-try-on` skill picks the products
+A top and a skirt are worn at once: the page puts the top's photo (its upper 70%, so the
+trousers a model wears with it are not copied) above the skirt's, and WearAct dresses the
+shopper in both from that one picture. The assistant's `virtual-try-on` skill picks the looks
 ([docs/SKILLS.md](../docs/SKILLS.md#virtual-try-on)), and the kiosk page streams the camera to
 WearAct through the dev server's `/tryon` route. Shoes, bags and jewelry cannot be tried on, and
 the assistant says so. The browser asks for the camera the first time; the kiosk Chrome flags
@@ -229,6 +238,8 @@ or `?tryon_frame=832x480` on the page's address, fixes it; see
 | The button lights up but nothing is heard | The page and the agent disagree on push to talk: the agent was started before `KIOSK_PUSH_TO_TALK` changed. Stop it (`pkill -f voice_kiosk.agent.bot`) and rerun `start_all.sh` |
 | "I couldn't reach the shop just now" | Orchestrator down or not rebuilt from this branch (`/speech/brief` 404) |
 | Replies read whole product lists | Orchestrator not rebuilt from this branch; the spoken brief is written there |
+| The kiosk opens on the welcome screen, not the mirror | `ui/public/kiosk_looks.json` is missing (rerun `start_all.sh`, which copies it), or `KIOSK_LOOKS="off"` |
+| The assistant lists clothes instead of putting them on | The orchestrator was not rebuilt after a skill change: `start_all.sh --build` |
 | "Try on number two" gets a reply but no camera | The orchestrator lacks `TRY_ON_ENABLED=true` (check `docker exec orchestrator env \| grep TRY_ON`), or WearAct is down (`curl -s localhost:3001/tryon/health`) |
 | Speech server first audio over 1.5 s | WearAct is generating video on the same GPU; use ElevenLabs, or see speech_server/README.md |
 
@@ -237,6 +248,7 @@ or `?tryon_frame=832x480` on the page's address, fixes it; see
 - `/voice` is not on port 3000: the agent is not a Compose service, and nginx does not forward
   `/kiosk-agent`. Until then use the dev server on 3001.
 - WearAct, the assistant and the kiosk (with ElevenLabs) on one machine were tested together on
-  2026-12-13. [The whole demo on one machine](../one_machine/README.md) sets them up and starts
+  2026-12-13, and the mirror with curated outfits in headless Chrome, with a recorded camera, on
+  2026-12-14. Outfits are a top with a skirt only: trousers and jackets are not in the catalog. [The whole demo on one machine](../one_machine/README.md) sets them up and starts
   them with one script. Running the GPU speech server alongside them in that setup has not been
   tested.
