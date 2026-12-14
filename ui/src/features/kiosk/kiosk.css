@@ -608,23 +608,33 @@
   width: 7.5rem;
 }
 
-.kiosk-strip__style-label {
-  align-self: center;
+/* Shoes, bags and jewelry: their own box, so nobody expects to see them worn. */
+.kiosk-strip__styling {
   display: flex;
-  gap: 0.4rem;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-size: 0.85rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--kiosk-muted);
+  flex-direction: column;
+  gap: 0.3rem;
+  min-height: 0;
+  padding: 0.3rem 0.5rem 0.4rem;
+  border: 1px dashed rgba(201, 169, 110, 0.45);
+  border-radius: 0.8rem;
 }
 
-.kiosk-strip__style-label small {
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
-  text-transform: none;
-  opacity: 0.8;
+.kiosk-strip__styling-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kiosk-muted);
+  white-space: nowrap;
+}
+
+.kiosk-strip__styling-pieces {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: 0.6rem;
 }
 
 @media (orientation: portrait) {

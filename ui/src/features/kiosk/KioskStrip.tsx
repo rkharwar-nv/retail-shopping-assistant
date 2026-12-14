@@ -30,15 +30,14 @@ const Look: React.FC<{ look: KioskLook; current: boolean }> = ({ look, current }
           <Piece key={piece.key} piece={piece} />
         ))}
         {look.accessories.length > 0 && (
-          <>
-            <li className="kiosk-strip__style-label">
-              Style it with
-              <small>shown, not tried on</small>
-            </li>
-            {look.accessories.map((piece) => (
-              <Piece key={piece.key} piece={piece} />
-            ))}
-          </>
+          <li className="kiosk-strip__styling">
+            <span className="kiosk-strip__styling-label">Style it with · shown, not tried on</span>
+            <ul className="kiosk-strip__styling-pieces">
+              {look.accessories.map((piece) => (
+                <Piece key={piece.key} piece={piece} />
+              ))}
+            </ul>
+          </li>
         )}
       </ul>
     ) : (
