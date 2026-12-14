@@ -3,8 +3,8 @@
 
 """The virtual try-on tool puts clothes the turn already holds on the kiosk's camera.
 
-"Try on number two" is one garment; "which of these looks best" is several,
-cycled. The tool picks what can be worn and leaves the request on the state;
+"Try on number two" is one garment; "this top with that skirt" is one look of
+two; "which of these looks best" is several, cycled. The tool picks what can be worn and leaves the request on the state;
 the stream carries it to the kiosk as one `try_on` event. Off, a deployment
 offers neither the tool nor the skill, so a screen without a camera is never
 promised a try-on.
@@ -50,6 +50,8 @@ def _product(product_id: str, name: str, category: str, image: str | None = "/im
 BLACK_DRESS = _product("generated:dress-1", "Black Wrap Dress", "dresses")
 RED_SKIRT = _product("generated:skirt-1", "Red Midi Skirt", "skirts")
 TOTE = _product("generated:bag-1", "Leather Tote", "bags")
+CREAM_SWEATER = _product("generated:sweater-1", "Cream Cable Sweater", "sweaters")
+HEELS = _product("generated:shoes-1", "Black Heels", "shoes")
 
 
 def _tool_with(*products: ProductSummary):
@@ -64,18 +66,18 @@ def test_one_garment_is_put_on_without_cycling() -> None:
 
     reply = tool.invoke({"items": [{"product_ref": BLACK_DRESS.product_id}]})
 
+    dress = {
+        "product_id": BLACK_DRESS.product_id,
+        "display_name": "Black Wrap Dress",
+        "image_url": "/images/x.jpg",
+        "category": "dresses",
+    }
     assert state.try_on == {
-        "garments": [
-            {
-                "product_id": BLACK_DRESS.product_id,
-                "display_name": "Black Wrap Dress",
-                "image_url": "/images/x.jpg",
-                "category": "dresses",
-            }
-        ],
+        "looks": [{"garments": [dress], "accessories": []}],
+        "garments": [dress],
         "cycle": False,
     }
-    assert "TRY-ON STARTED: 1 garment(s)" in reply
+    assert "TRY-ON STARTED: 1 look(s)" in reply
     assert "Black Wrap Dress" in reply
 
 
@@ -131,7 +133,7 @@ def test_what_cannot_be_worn_is_named_not_dropped() -> None:
     assert [garment["product_id"] for garment in state.try_on["garments"]] == [
         BLACK_DRESS.product_id
     ]
-    assert "CANNOT BE TRIED ON" in reply and "Leather Tote" in reply
+    assert "CANNOT BE WORN" in reply and "Leather Tote" in reply
 
 
 def test_nothing_wearable_starts_nothing() -> None:
@@ -167,6 +169,72 @@ def test_the_same_product_twice_is_put_on_once() -> None:
 
     assert len(state.try_on["garments"]) == 1
     assert state.try_on["cycle"] is False
+
+
+def test_a_top_with_a_skirt_is_one_look_top_first() -> None:
+    state, tool = _tool_with(CREAM_SWEATER, RED_SKIRT)
+
+    reply = tool.invoke(
+        {"items": [{"product_ref": RED_SKIRT.product_id, "with_ref": CREAM_SWEATER.product_id}]}
+    )
+
+    [look] = state.try_on["looks"]
+    assert [g["display_name"] for g in look["garments"]] == ["Cream Cable Sweater", "Red Midi Skirt"]
+    assert state.try_on["garments"] == [look["garments"][0]]
+    assert "Cream Cable Sweater with the Red Midi Skirt" in reply
+
+
+def test_accessories_ride_along_beside_the_look_and_are_not_worn() -> None:
+    state, tool = _tool_with(BLACK_DRESS, HEELS, TOTE)
+
+    reply = tool.invoke(
+        {
+            "items": [
+                {
+                    "product_ref": BLACK_DRESS.product_id,
+                    "accessory_refs": [HEELS.product_id, TOTE.product_id, BLACK_DRESS.product_id],
+                }
+            ]
+        }
+    )
+
+    [look] = state.try_on["looks"]
+    assert [g["display_name"] for g in look["garments"]] == ["Black Wrap Dress"]
+    assert [a["display_name"] for a in look["accessories"]] == ["Black Heels", "Leather Tote"]
+    assert "styled with Black Heels; Leather Tote" in reply
+    assert "CANNOT BE WORN" not in reply
+
+
+def test_two_garments_that_are_not_an_outfit_become_two_looks() -> None:
+    state, tool = _tool_with(BLACK_DRESS, RED_SKIRT)
+
+    reply = tool.invoke(
+        {"items": [{"product_ref": BLACK_DRESS.product_id, "with_ref": RED_SKIRT.product_id}]}
+    )
+
+    assert [[g["display_name"] for g in look["garments"]] for look in state.try_on["looks"]] == [
+        ["Black Wrap Dress"],
+        ["Red Midi Skirt"],
+    ]
+    assert "NOT WORN TOGETHER" in reply and "Black Wrap Dress and Red Midi Skirt" in reply
+
+
+def test_the_same_outfit_twice_is_one_look_but_its_pieces_alone_are_others() -> None:
+    state, tool = _tool_with(CREAM_SWEATER, RED_SKIRT)
+
+    tool.invoke(
+        {
+            "items": [
+                {"product_ref": CREAM_SWEATER.product_id, "with_ref": RED_SKIRT.product_id},
+                {"product_ref": RED_SKIRT.product_id, "with_ref": CREAM_SWEATER.product_id},
+                {"product_ref": RED_SKIRT.product_id},
+            ],
+            "compare": True,
+        }
+    )
+
+    assert len(state.try_on["looks"]) == 2
+    assert state.try_on["cycle"] is True
 
 
 def test_a_garment_without_a_photo_cannot_be_tried_on() -> None:
@@ -221,8 +289,10 @@ async def test_the_stream_sends_the_try_on_after_the_products(
     state = State(user_id=1, query="try on the black dress")
     state.response = "Putting it on now."
     state.product_results = [BLACK_DRESS.model_dump(mode="json")]
+    dress = {"product_id": BLACK_DRESS.product_id, "display_name": "Black Wrap Dress"}
     state.try_on = {
-        "garments": [{"product_id": BLACK_DRESS.product_id, "display_name": "Black Wrap Dress"}],
+        "looks": [{"garments": [dress], "accessories": []}],
+        "garments": [dress],
         "cycle": False,
     }
 

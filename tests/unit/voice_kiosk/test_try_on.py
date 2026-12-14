@@ -16,7 +16,7 @@ from voice_kiosk.agent.kiosk import (  # noqa: E402
     command_of,
     try_on_command_of,
 )
-from voice_kiosk.agent.references import name_worn_product  # noqa: E402
+from voice_kiosk.agent.references import name_worn_look, name_worn_product  # noqa: E402
 from voice_kiosk.agent.shopping import Reply, parse_events  # noqa: E402
 
 GARMENTS = [{"product_id": "dress-1", "display_name": "Black Wrap Dress", "image_url": "/images/d.jpg"}]
@@ -127,7 +127,7 @@ def test_a_reply_that_starts_a_try_on_tells_the_screen_after_the_reply():
 
     kinds = [message["kind"] for message in told if message["kind"] != "state"]
     assert kinds[-2:] == ["reply", "try_on"]
-    assert told[-1] == {"kind": "try_on", "garments": GARMENTS, "cycle": False}
+    assert told[-1] == {"kind": "try_on", "looks": [{"garments": GARMENTS, "accessories": []}], "cycle": False}
     assert kiosk._trying_on
     assert said[-1] == "Here it is on you."
 
@@ -281,3 +281,83 @@ def test_a_new_shopper_ends_the_try_on():
     asyncio.run(kiosk._new_shopper())
 
     assert not kiosk._trying_on
+
+
+TOP = {"product_id": "top-1", "display_name": "Cream Cable Sweater"}
+SKIRT = {"product_id": "skirt-1", "display_name": "Black Midi Skirt"}
+HEELS = {"product_id": "shoes-1", "display_name": "Black Heels"}
+
+
+def test_an_outfit_reaches_the_screen_as_one_look_with_its_accessories():
+    looks = [{"garments": [TOP, SKIRT], "accessories": [HEELS]}, {"garments": GARMENTS, "accessories": []}]
+    kiosk, told, _, _ = _kiosk(Reply(text="On now.", try_on={"looks": looks, "garments": [TOP, GARMENTS[0]], "cycle": True}))
+
+    asyncio.run(kiosk._answer("try the cream sweater with a black skirt, or the wrap dress"))
+
+    assert told[-1] == {"kind": "try_on", "looks": looks, "cycle": True}
+    assert kiosk._rack == ["top-1+skirt-1", "dress-1"]
+
+
+def test_a_try_on_of_only_looks_is_kept_on_the_reply():
+    payload = {"looks": [{"garments": [TOP, SKIRT], "accessories": []}], "cycle": False}
+    reply = parse_events([f'data: {{"type": "try_on", "payload": {__import__("json").dumps(payload)}}}'], Reply())
+    assert reply.try_on == payload
+
+
+OUTFIT_WORN = [{"name": "Navy Lace-Up Sweater Blouse", "role": "top"}, {"name": "Crisp Cotton Midi Skirt", "role": "bottom"}]
+SHOWN_WITH = [
+    {"name": "Sleek Stiletto Heels in Navy", "category": "heels"},
+    {"name": "Navy Leather Envelope Bag", "category": "crossbody_bags"},
+    {"name": "Solo Pearl Necklace", "category": "necklaces"},
+]
+
+
+@pytest.mark.parametrize(
+    "said, meant",
+    [
+        ("Add this outfit in size 6", "the Navy Lace-Up Sweater Blouse and the Crisp Cotton Midi Skirt, the outfit"),
+        ("I'll take it", "the Navy Lace-Up Sweater Blouse and the Crisp Cotton Midi Skirt, the outfit"),
+        ("Add the whole look to my bag", "the Navy Lace-Up Sweater Blouse and the Crisp Cotton Midi Skirt, the outfit"),
+        ("Just the skirt, in size 4", "the Crisp Cotton Midi Skirt, which"),
+        ("What sizes does this top come in?", "the Navy Lace-Up Sweater Blouse, which"),
+        ("Add the shoes too", "the Sleek Stiletto Heels in Navy, shown with"),
+        ("How much is the bag?", "the Navy Leather Envelope Bag, shown with"),
+        ("Is the necklace real pearl?", "the Solo Pearl Necklace, shown with"),
+    ],
+)
+def test_this_outfit_the_skirt_and_the_bag_mean_what_is_on_screen(said, meant):
+    assert f"(I mean {meant}" in name_worn_look(said, OUTFIT_WORN, SHOWN_WITH)
+
+
+def test_words_for_what_is_not_on_screen_are_left_alone():
+    assert name_worn_look("Show me skirts", OUTFIT_WORN, SHOWN_WITH) == "Show me skirts"
+    assert name_worn_look("Do you have boots?", OUTFIT_WORN, []) == "Do you have boots?"
+    assert name_worn_look("Add it", [], []) == "Add it"
+
+
+def test_one_garment_on_reads_as_before():
+    worn = [{"name": "Black Wrap Dress", "role": "dress"}]
+    assert name_worn_look("Add it in size 6", worn, []) == name_worn_product("Add it in size 6", "Black Wrap Dress")
+
+
+def test_the_agent_names_the_outfit_from_the_screen_report():
+    kiosk, _, _, assistant = _kiosk(Reply(text="Added."))
+    kiosk.screen_wearing("Navy Lace-Up Sweater Blouse with the Crisp Cotton Midi Skirt", SHOWN_WITH, 16, OUTFIT_WORN)
+
+    asyncio.run(kiosk._answer("add this outfit in size 6"))
+
+    assert assistant.asked[-1].endswith(
+        "(I mean the Navy Lace-Up Sweater Blouse and the Crisp Cotton Midi Skirt, the outfit I'm trying on now.)"
+    )
+
+
+def test_the_outfit_and_an_accessory_together_are_both_named():
+    sent = name_worn_look("Add the outfit and the shoes to my bag", OUTFIT_WORN, SHOWN_WITH)
+    assert sent.endswith(
+        "(I mean the Navy Lace-Up Sweater Blouse and the Crisp Cotton Midi Skirt, the outfit I'm trying on now,"
+        " and the Sleek Stiletto Heels in Navy shown with it.)"
+    )
+
+
+def test_looking_for_something_is_not_this_look():
+    assert name_worn_look("Look for black boots", OUTFIT_WORN, []) == "Look for black boots"

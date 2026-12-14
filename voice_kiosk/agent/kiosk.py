@@ -15,7 +15,7 @@ The screen is told what is happening with RTVI server messages:
     {"kind": "progress", "label": "Searching the catalog"}
     {"kind": "reply", "text": ..., "spoken": ..., "products": [...], "images": {...}}
     {"kind": "shopper", "conversation_id": ..., "cart_id": ...}
-    {"kind": "try_on", "garments": [...], "cycle": bool}
+    {"kind": "try_on", "looks": [{"garments": [...], "accessories": [...]}], "cycle": bool}
     {"kind": "try_on_control", "action": "next" | "previous" | "hold" | "cycle" | "stop"}
 
 and tells us, as RTVI client messages, which garment the try-on is showing and when the
@@ -60,7 +60,7 @@ from pipecat.frames.frames import (
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 
-from .references import name_numbered_products, name_worn_product
+from .references import name_numbered_products, name_worn_look
 from .shopping import ShoppingAssistant, Shopper
 from .spoken import written_sizes
 from .wake import strip_wake
@@ -243,6 +243,19 @@ TRY_ON_PATTERNS = [
 ]
 
 
+def looks_of(try_on: dict) -> list[dict]:
+    """The looks in the assistant's try-on: {looks}, or {garments} from before outfits, one each."""
+    looks = try_on.get("looks")
+    if isinstance(looks, list) and looks:
+        return [look for look in looks if isinstance(look, dict) and look.get("garments")]
+    garments = try_on.get("garments") or []
+    return [{"garments": [garment], "accessories": []} for garment in garments if isinstance(garment, dict)]
+
+
+def look_id(look: dict) -> str:
+    return "+".join(str(garment.get("product_id", "")) for garment in look["garments"] if isinstance(garment, dict))
+
+
 def try_on_command_of(text: str) -> str | None:
     said = _plain(text)
     exact = next((name for name, phrases in TRY_ON_COMMANDS.items() if said in phrases), None)
@@ -266,6 +279,7 @@ class KioskConversation(FrameProcessor):
         # has; it cycles and steps without asking us.
         self._wearing: str | None = None
         self._accessories: list[dict] = []
+        self._worn: list[dict] = []
         self._rack_size = 0
         self._speaking = False
         # Push to talk: held now, and pressed since the last thing heard (the transcript
@@ -378,7 +392,7 @@ class KioskConversation(FrameProcessor):
             numbered = name_numbered_products(written_sizes(query), self._shown)
             # "Add number two" names its card; only an unnumbered "this one" means the worn garment.
             if numbered == written_sizes(query) and self._trying_on:
-                numbered = name_worn_product(numbered, self._wearing)
+                numbered = name_worn_look(numbered, self._worn, self._accessories)
             query = numbered
             reply = await self._assistant.ask(self._shopper, query, on_progress)
             spoken = await self._assistant.brief(reply, query) if reply.text else TROUBLE
@@ -401,14 +415,14 @@ class KioskConversation(FrameProcessor):
                 }
             )
             if reply.try_on:
-                garments = reply.try_on.get("garments", [])
-                ids = [str(garment.get("product_id", "")) for garment in garments if isinstance(garment, dict)]
-                # One garment already on the rack is a jump to it; the screen keeps the rack.
+                looks = looks_of(reply.try_on)
+                ids = [look_id(look) for look in looks]
+                # One look already on the rack is a jump to it; the screen keeps the rack.
                 if not (self._trying_on and len(ids) == 1 and ids[0] in self._rack):
                     self._rack = ids
                 self._trying_on = True
-                logger.info(f"try-on: {len(garments)} garment(s), rack of {len(self._rack)}")
-                await self._tell({"kind": "try_on", "garments": garments, "cycle": bool(reply.try_on.get("cycle"))})
+                logger.info(f"try-on: {len(looks)} look(s), rack of {len(self._rack)}")
+                await self._tell({"kind": "try_on", "looks": looks, "cycle": bool(reply.try_on.get("cycle"))})
         self._last_activity = time.monotonic()
         await self._say(spoken)
 
@@ -416,7 +430,7 @@ class KioskConversation(FrameProcessor):
         logger.info(f"try-on: {action}")
         if action == "stop":
             await self._tell({"kind": "try_on_control", "action": action})
-            self._trying_on, self._wearing = False, None
+            self._trying_on, self._wearing, self._worn = False, None, []
             await self._say(TRY_ON_CLOSED)
             return
         if max(self._rack_size, len(self._rack)) < 2 and action in ("next", "previous", "cycle"):
@@ -444,7 +458,7 @@ class KioskConversation(FrameProcessor):
     async def _new_shopper(self):
         self._shopper = Shopper()
         self._shown = []
-        self._trying_on, self._wearing = False, None
+        self._trying_on, self._wearing, self._worn = False, None, []
         await self._tell_shopper()
 
     async def _open_follow_up(self):
@@ -469,14 +483,21 @@ class KioskConversation(FrameProcessor):
         self._held = held
 
     def screen_wearing(
-        self, name: str | None, accessories: list[dict] | None = None, rack_size: int | None = None
+        self,
+        name: str | None,
+        accessories: list[dict] | None = None,
+        rack_size: int | None = None,
+        worn: list[dict] | None = None,
     ):
         """The screen's report of the look on in the mirror ("the Navy Blouse with the White
-        Skirt"), the accessories shown with it, and how many looks it has; None when closed.
-        The mirror opens and cycles by itself, so this, not our replies, says if it is open."""
+        Skirt"), its pieces ({name, role}), the accessories shown with it ({name, category}),
+        and how many looks it has; None when closed. The mirror opens and cycles by itself,
+        so this, not our replies, says if it is open."""
         self._wearing = name or None
         self._trying_on = self._wearing is not None
         self._accessories = [item for item in accessories or [] if isinstance(item, dict) and item.get("name")]
+        pieces = [item for item in worn or [] if isinstance(item, dict) and item.get("name")]
+        self._worn = pieces or ([{"name": self._wearing, "role": "dress"}] if self._wearing else [])
         if rack_size is not None:
             self._rack_size = int(rack_size)
         logger.info(f"try-on: wearing {self._wearing} ({self._rack_size} on the rack)")

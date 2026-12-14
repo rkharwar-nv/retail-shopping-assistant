@@ -115,7 +115,9 @@ async def bot(runner_args: RunnerArguments):
                 return
             if message.type == "try_on_wearing":
                 data = message.data
-                conversation.screen_wearing(data.get("name"), data.get("accessories"), data.get("rack_size"))
+                conversation.screen_wearing(
+                    data.get("name"), data.get("accessories"), data.get("rack_size"), data.get("worn")
+                )
             elif message.type == "screen_numbers" and isinstance(message.data.get("names"), list):
                 conversation.screen_numbers(message.data["names"])
             elif message.type == "push_to_talk":

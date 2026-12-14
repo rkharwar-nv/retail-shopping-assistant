@@ -24,7 +24,7 @@
     "outfit-styling": "Customer-facing fashion styling and style-led fashion selection. Use instead of product-discovery when the shopper asks to build, complete, validate, compare, balance, or refine an outfit, or wants a fashion piece chosen for a style or vibe such as a statement piece. Keep using it throughout that active outfit-building thread and any style-led single-piece thread, including terse item-only follow-ups that rely on the active outfit goal. A cart action on its own -- add, remove, change a size -- is not a styling follow-up. Budget-shopping may accompany it only as a modifier. Dressing for a named place and date needs the conditions there, and this skill cannot fetch them, so select destination-weather alongside it.",
     "product-discovery": "General product search, filter-driven browsing, and category exploration as the primary procedure for non-styling requests. Use for standalone search and browse requests. Do not use it inside an active outfit-building or styling thread, even when the current turn asks for one product type. Do not activate alongside outfit-styling; budget-shopping may accompany it only as a modifier.",
     "store-policy-answers": "Store policy questions about returns, shipping, sizing, payment, price matching, and gift cards. Use when the shopper asks about policies, not products.",
-    "virtual-try-on": "Seeing clothes on the shopper, live on the kiosk's camera. Use whenever the shopper asks to try something on, see it on themselves, see how it would look on them, or put several on to decide which looks best. That covers a product already on screen (\"try on number two\", \"let me try these\"), and a garment not shown yet (\"I want to try a black dress\") -- then select it together with product-discovery, which finds the pieces but cannot put them on. This is the only skill that can."
+    "virtual-try-on": "Seeing clothes on the shopper, live on the kiosk's camera. Use whenever the shopper asks to try something on, see it on themselves, see how it would look on them, put several on to decide which looks best, try a top with a skirt as one outfit, or complete the look they have on with shoes, a bag or jewelry. That covers a product already on screen (\"try on number two\", \"let me try these\"), and a garment not shown yet (\"I want to try a black dress\", \"a cream sweater with a black skirt\") -- then select it together with product-discovery, which finds the pieces but cannot put them on. This is the only skill that can."
    },
    "_status": "pending"
   },
@@ -800,7 +800,7 @@
    }
   },
   {
-   "description": "Put products on the shopper with the kiosk's live virtual try-on,\n            which shows them on camera wearing the garment. Use ONLY when the\n            shopper asks to try something on, see it on, or see several on to\n            choose between them. Requires a PRODUCT_REF established by search or\n            historical-product resolution. Pass every product to try in one call,\n            in the order to show them; set compare for 'which looks best'. Only\n            clothing can be tried on; the result names anything that cannot.",
+   "description": "Put looks on the shopper with the kiosk's live virtual try-on,\n            which shows them on camera wearing the clothes. Use ONLY when the\n            shopper asks to try something on, see it on, or see several on to\n            choose between them. Requires a PRODUCT_REF established by search or\n            historical-product resolution. Pass every look to try in one call,\n            in the order to show them; set compare for 'which looks best'. A look\n            is one garment, or a top with a skirt (with_ref), plus any shoes, bag\n            or jewelry to show beside it (accessory_refs). Only clothing is worn;\n            the result names anything that cannot be.",
    "handles_validation_error": true,
    "name": "start_try_on_tool",
    "response_format": "content_and_artifact",
@@ -809,10 +809,32 @@
     "$defs": {
      "_TryOnItemInput": {
       "properties": {
+       "accessory_refs": {
+        "description": "PRODUCT_REFs of shoes, bags or jewelry to show beside this look.",
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 3,
+        "title": "Accessory Refs",
+        "type": "array"
+       },
        "product_ref": {
         "description": "PRODUCT_REF established by current-turn search or historical-product resolution.",
         "title": "Product Ref",
         "type": "string"
+       },
+       "with_ref": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "PRODUCT_REF of a skirt to wear with this top, or a top to wear with this skirt, as one outfit.",
+        "title": "With Ref"
        }
       },
       "required": [
@@ -822,7 +844,7 @@
       "type": "object"
      }
     },
-    "description": "Put products on the shopper with the kiosk's live virtual try-on,\nwhich shows them on camera wearing the garment. Use ONLY when the\nshopper asks to try something on, see it on, or see several on to\nchoose between them. Requires a PRODUCT_REF established by search or\nhistorical-product resolution. Pass every product to try in one call,\nin the order to show them; set compare for 'which looks best'. Only\nclothing can be tried on; the result names anything that cannot.",
+    "description": "Put looks on the shopper with the kiosk's live virtual try-on,\nwhich shows them on camera wearing the clothes. Use ONLY when the\nshopper asks to try something on, see it on, or see several on to\nchoose between them. Requires a PRODUCT_REF established by search or\nhistorical-product resolution. Pass every look to try in one call,\nin the order to show them; set compare for 'which looks best'. A look\nis one garment, or a top with a skirt (with_ref), plus any shoes, bag\nor jewelry to show beside it (accessory_refs). Only clothing is worn;\nthe result names anything that cannot be.",
     "properties": {
      "compare": {
       "default": false,
@@ -831,7 +853,7 @@
       "type": "boolean"
      },
      "items": {
-      "description": "The products to put on, in the order the shopper should see them. One product for 'try this on'; every candidate for 'which looks best'.",
+      "description": "The looks to put on, in the order the shopper should see them. One look for 'try this on'; every candidate for 'which looks best'.",
       "items": {
        "$ref": "#/$defs/_TryOnItemInput"
       },

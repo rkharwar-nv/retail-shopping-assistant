@@ -49,7 +49,7 @@ def parse_event(line: str, reply: Reply) -> str | None:
         reply.products = payload
     elif kind == "images" and isinstance(payload, dict):
         reply.images = payload
-    elif kind == "try_on" and isinstance(payload, dict) and payload.get("garments"):
+    elif kind == "try_on" and isinstance(payload, dict) and (payload.get("looks") or payload.get("garments")):
         reply.try_on = payload
     elif kind == "error":
         reply.text = reply.text or "I'm sorry, something went wrong. Please ask me again."

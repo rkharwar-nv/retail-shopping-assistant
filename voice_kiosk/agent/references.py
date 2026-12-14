@@ -37,6 +37,77 @@ def name_worn_product(text: str, worn: str | None) -> str:
     return f"{text.rstrip()} (I mean the {worn}, which I'm trying on now.)"
 
 
+#: "This outfit", "the whole look": every piece worn at once.
+OUTFIT = re.compile(r"\b(?:outfits?|(?:this|the|that|whole) look|both|everything|the set|whole thing)\b", re.IGNORECASE)
+#: Words for one piece of an outfit, by the role the screen gives it.
+PIECE_WORDS = {
+    "top": re.compile(r"\b(?:top|blouse|sweater|jumper|shirt|camisole|cami)\b", re.IGNORECASE),
+    "bottom": re.compile(r"\bskirt\b", re.IGNORECASE),
+}
+#: Words for the accessories shown beside a look, by the catalog categories they cover.
+ACCESSORY_WORDS = [
+    (re.compile(r"\b(?:shoes?|heels?|flats?|boots?|sandals?|pumps?)\b", re.IGNORECASE),
+     ("heels", "flats", "boots", "sandals", "sneakers", "shoes")),
+    (re.compile(r"\b(?:bag|purse|handbag|clutch|tote|satchel)\b", re.IGNORECASE), ("bags", "clutches", "satchels")),
+    (re.compile(r"\bearrings?\b", re.IGNORECASE), ("earrings",)),
+    (re.compile(r"\bnecklace\b", re.IGNORECASE), ("necklaces",)),
+    (re.compile(r"\bjewe(?:l)?l?ry\b", re.IGNORECASE), ("earrings", "necklaces", "bracelets", "rings")),
+]
+
+
+_NOTHING = re.compile(r"(?!)")
+
+
+def _the(names: list[str]) -> str:
+    return " and the ".join(names)
+
+
+#: "Add it to my bag" is the cart, not a handbag.
+CART_BAG = re.compile(r"\b(?:my|your|shopping|to|in|into|the shopping)\s+(?:bag|cart|basket)\b", re.IGNORECASE)
+
+
+def name_worn_look(text: str, worn: list[dict], accessories: list[dict]) -> str:
+    """Say what 'this outfit', 'the skirt' or 'the bag' is, from what the screen shows now.
+
+    `worn` is the pieces on the shopper, each {name, role}; `accessories` the shoes, bag and
+    jewelry shown beside them, each {name, category}. Anything else is left alone.
+    """
+    asked = CART_BAG.sub(" ", text)
+    shown = [item for item in accessories if item.get("name")]
+    extras: list[str] = []
+    for words, categories in ACCESSORY_WORDS:
+        if words.search(asked):
+            extras += [
+                str(item["name"])
+                for item in shown
+                if any(str(item.get("category") or "").lower().endswith(category) for category in categories)
+                and str(item["name"]) not in extras
+            ]
+    pieces = [str(item["name"]) for item in worn if item.get("name")]
+    named = [
+        str(item["name"])
+        for item in worn
+        if item.get("name") and PIECE_WORDS.get(str(item.get("role")), _NOTHING).search(asked)
+    ]
+    if OUTFIT.search(asked) and len(pieces) > 1:
+        garments, what = pieces, "the outfit I'm trying on now"
+    elif named:
+        garments, what = named, "which I'm trying on now"
+    elif WORN.search(asked) and not extras:
+        garments, what = pieces, ("the outfit I'm trying on now" if len(pieces) > 1 else "which I'm trying on now")
+    else:
+        garments, what = [], ""
+    if garments and extras:
+        meant = f"the {_the(garments)}, {what}, and the {_the(extras)} shown with it"
+    elif garments:
+        meant = f"the {_the(garments)}, {what}"
+    elif extras:
+        meant = f"the {_the(extras)}, shown with what I'm trying on"
+    else:
+        return text
+    return f"{text.rstrip()} (I mean {meant}.)"
+
+
 def _position(word: str, count: int) -> int | None:
     word = word.lower()
     if word == "last":

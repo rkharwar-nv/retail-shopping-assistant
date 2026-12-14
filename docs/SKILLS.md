@@ -24,7 +24,7 @@ This page is the registry: what exists, what each grants, and how to change one.
 | `budget-shopping` | `orchestrator/skills/shopper/budget-shopping/SKILL.md` | Registered | `modifier` | None | A stated price ceiling or bundle budget |
 | `store-policy-answers` | `orchestrator/skills/shopper/store-policy-answers/SKILL.md` | Registered | `standalone` | Policy lookup | Returns, shipping, sizing, payment, price matching, gift cards |
 | `destination-weather` | `orchestrator/skills/shopper/destination-weather/SKILL.md` | Registered | `standalone` | Daily forecast | Conditions at a named place and time, when no product is asked for |
-| `virtual-try-on` | `orchestrator/skills/shopper/virtual-try-on/SKILL.md` | Registered | `standalone` | Conversation-product resolution, try-on | Trying one garment on, or several to choose between, on the voice kiosk's camera. Selectable only when `TRY_ON_ENABLED=true` |
+| `virtual-try-on` | `orchestrator/skills/shopper/virtual-try-on/SKILL.md` | Registered | `standalone` | Conversation-product resolution, try-on | Trying a garment or a top-and-skirt outfit on, or several to choose between, on the voice kiosk's camera, with accessories shown beside it. Selectable only when `TRY_ON_ENABLED=true` |
 
 ## How one is chosen
 
@@ -177,7 +177,12 @@ the skill is withheld from selection, not merely left without its tool.
   every candidate in screen order with `compare`, and the kiosk cycles them.
 - A garment not shown yet selects it beside `product-discovery`, which searches
   first; this skill carries no search.
-- Shoes, bags, jewelry and eyewear cannot be worn and are named, not dropped.
+- "This top with that skirt" is one look of two garments; "complete the look"
+  searches for shoes, a bag or jewelry, which the kiosk shows beside the look
+  being worn without starting a new try-on.
+- Shoes, bags, jewelry and eyewear cannot be worn. Chosen with clothes, they
+  ride along as a look's accessories; asked for alone, they are named, not
+  dropped.
 - It never says how anything looks on the shopper. The model cannot see the
   camera, so the choice is left to them.
 

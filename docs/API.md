@@ -532,14 +532,20 @@ interface StreamingChunk {
 // Sent at most once per turn, after `products`, only when the deployment sets
 // TRY_ON_ENABLED=true and the agent chose to start a virtual try-on. Clients
 // without a camera try-on ignore it.
+interface TryOnProduct {
+  product_id: string;
+  display_name: string;
+  image_url: string;
+  category: string;
+}
+
 interface TryOnRequest {
-  garments: {
-    product_id: string;
-    display_name: string;
-    image_url: string;
-    category: string;
+  looks: {
+    garments: TryOnProduct[];         // One garment, or a top then a skirt worn together
+    accessories: TryOnProduct[];      // Shoes, bags, jewelry: shown beside the look, not worn
   }[];
-  cycle: boolean;                     // Change garment every few seconds ("which looks best")
+  garments: TryOnProduct[];           // The first garment of each look, for older clients
+  cycle: boolean;                     // Change look every few seconds ("which looks best")
 }
 ```
 

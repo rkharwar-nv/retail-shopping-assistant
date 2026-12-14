@@ -31,7 +31,7 @@ where these calls sit inside it; [Skills](SKILLS.md) covers who grants what.
 | `check_product_availability_tool` | `read_only_catalog` | **An application stub. No live inventory source** | Registered |
 | `check_active_promotions_tool` | `read_only_promotions` | **An application stub. No live promotions source** | Registered |
 | `get_weather_forecast_tool` | `read_only_weather` | Visual Crossing Timeline; registered only when `WEATHER_ENABLED=true` (off by default), and returns a typed failure when unconfigured or outside the ~15-day horizon | Registered |
-| `start_try_on_tool` | `read_only_screen` | Request-local product evidence; sends one `try_on` stream event for the voice kiosk's camera try-on. Registered only when `TRY_ON_ENABLED=true` (off by default) | Registered |
+| `start_try_on_tool` | `read_only_screen` | Request-local product evidence; sends one `try_on` stream event (looks: a garment or a top with a skirt, plus accessories) for the voice kiosk's camera try-on. Registered only when `TRY_ON_ENABLED=true` (off by default) | Registered |
 
 ## Risk classes
 
@@ -271,14 +271,18 @@ during startup, health checks, or turns.
 
 Registered only when `TRY_ON_ENABLED=true`, and granted to `virtual-try-on`
 alone; off, the skill is withheld from selection too, so a client with no
-camera is never promised a try-on. Takes one to six PRODUCT_REFs the turn
-already holds, in the order to show them, and `compare` for "which looks best".
+camera is never promised a try-on. Takes one to six looks the turn already
+holds the PRODUCT_REFs for, in the order to show them, and `compare` for "which
+looks best". A look is one garment, or a top with a skirt (`with_ref`) worn as
+one outfit, plus up to three shoes, bags or jewelry (`accessory_refs`) shown
+beside it but not worn. Two garments that are not a top and a skirt become two
+looks, and the model is told so.
 
 It keeps the products WearAct can dress (a photo and a category in
 `dresses`, `skirts`, `blouses`, `camisoles`, `sweaters`, `jumpsuits`, or
 `apparel`, the same list as the web UI's try-on buttons) and tells the model,
 by name, which were left out and which refs were unknown. It touches no
-service: the chosen garments leave the turn as one `try_on` stream event (see
+service: the chosen looks leave the turn as one `try_on` stream event (see
 [API.md](API.md)), which the voice kiosk turns into its hands-free camera
 try-on. The event is withdrawn wherever the turn's products are, and is not
 replayed on a retried turn.
