@@ -11,7 +11,15 @@ import { PipecatClient, type Participant } from "@pipecat-ai/client-js";
 import { SmallWebRTCTransport } from "@pipecat-ai/small-webrtc-transport";
 
 import { KIOSK } from "./config";
-import { applyMessage, currentLook, initialScreen, lookName, type KioskScreen, type KioskState } from "./screen";
+import {
+  applyMessage,
+  currentLook,
+  initialScreen,
+  lookName,
+  type KioskPiece,
+  type KioskScreen,
+  type KioskState,
+} from "./screen";
 import { usePushToTalk } from "./usePushToTalk";
 
 type Action = { type: "message"; message: Record<string, unknown> } | { type: "connection"; state: KioskState };
@@ -96,12 +104,18 @@ export const useKioskAgent = () => {
   /** The try-on's cycle timer: the next look, if it is still cycling. */
   const advanceTryOn = useCallback(() => dispatch({ type: "message", message: { kind: "try_on_tick" } }), []);
 
+  /** A piece touched in the wardrobe goes on. */
+  const wearPiece = useCallback(
+    (piece: KioskPiece) => dispatch({ type: "message", message: { kind: "wear_piece", piece } }),
+    []
+  );
+
   useEffect(() => {
     if (KIOSK.looks === "off") return;
     const abort = new AbortController();
     fetch(KIOSK.looksUrl, { signal: abort.signal })
       .then((response) => (response.ok ? response.json() : null))
-      .then((body) => body && dispatch({ type: "message", message: { kind: "curated", looks: body.looks } }))
+      .then((body) => body && dispatch({ type: "message", message: { kind: "curated", looks: body.looks, wardrobe: body.wardrobe } }))
       .catch(() => undefined);
     return () => abort.abort();
   }, []);
@@ -141,5 +155,5 @@ export const useKioskAgent = () => {
   const talkClient = useCallback(() => clientRef.current, []);
   const talk = usePushToTalk(talkClient, KIOSK.pushToTalk && started);
 
-  return { screen, started, start, error, audioRef, advanceTryOn, talk };
+  return { screen, started, start, error, audioRef, advanceTryOn, wearPiece, talk };
 };

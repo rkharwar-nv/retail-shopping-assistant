@@ -2,10 +2,12 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Write the voice kiosk's curated looks, shown in its mirror before a shopper asks for anything.
+"""Write the voice kiosk's curated looks and wardrobe, shown beside its mirror.
 
 A look is a dress, or a top and a skirt worn together, plus shoes, a bag and a piece of
-jewelry that go with it by colour. The same catalog always gives the same looks, so the
+jewelry that go with it by colour. The wardrobe is a few of those tops, skirts and
+dresses, laid out light to dark beside the mirror for the shopper to put outfits together
+by touch. The same catalog always gives the same looks, so the
 file can be reviewed and committed:
 
     python scripts/build_kiosk_looks.py            # writes shared/data/kiosk_looks.json
@@ -29,6 +31,7 @@ OUTPUT = ROOT / "shared/data/kiosk_looks.json"
 
 DRESS_LOOKS = 8
 PAIR_LOOKS = 8
+WARDROBE_SHELF = 6
 TESTED_PAIRS = [
     ("Navy Lace-Up Sweater Blouse", "Crisp Cotton Midi Skirt"),
     ("Dulce Merlot Sweater Blouse", "Qara Velvet Skirt"),
@@ -43,6 +46,11 @@ SLOTS = {
     "bag": {"crossbody_bags", "tote_bags", "satchels", "clutches", "shoulder_bags"},
     "jewelry": {"earrings", "necklaces"},
 }
+# Light to dark, the way a rail in a shop is hung.
+SHADES = [
+    "white", "cream", "beige", "yellow", "gold", "orange", "pink", "red", "burgundy",
+    "purple", "lavender", "green", "blue", "navy", "gray", "silver", "brown", "black", "multicolor",
+]
 NEUTRALS = {"black", "white", "beige", "gray", "navy", "brown"}
 METALS = {"gold", "silver"}
 # Colours that sit well together beyond the neutrals.
@@ -184,10 +192,30 @@ def build_looks(catalog: list[dict]) -> list[dict]:
     return looks
 
 
+def build_wardrobe(catalog: list[dict], looks: list[dict]) -> dict[str, list[dict]]:
+    """The first few tops, skirts and dresses of the looks, so the pairs tried on WearAct are there."""
+    colours = {p["record_id"]: colour(p) for p in catalog}
+    shelves: dict[str, list[dict]] = {"tops": [], "skirts": [], "dresses": []}
+    shelf_of = {"top": "tops", "bottom": "skirts", "dress": "dresses"}
+    for look in looks:
+        for garment in look["garments"]:
+            shelf = shelves[shelf_of[garment["role"]]]
+            if len(shelf) < WARDROBE_SHELF and garment not in shelf:
+                shelf.append(garment)
+
+    def shade(garment: dict) -> tuple[int, str]:
+        name = colours.get(garment["product_id"])
+        return (SHADES.index(name) if name in SHADES else len(SHADES), garment["display_name"])
+
+    return {name: sorted(shelf, key=shade) for name, shelf in shelves.items()}
+
+
 def render(catalog: list[dict]) -> str:
+    looks = build_looks(catalog)
     body = {
         "generated_by": "scripts/build_kiosk_looks.py",
-        "looks": build_looks(catalog),
+        "looks": looks,
+        "wardrobe": build_wardrobe(catalog, looks),
     }
     return json.dumps(body, indent=2, ensure_ascii=False) + "\n"
 
@@ -206,7 +234,8 @@ def main(argv: list[str] | None = None) -> int:
     OUTPUT.write_text(text)
     looks = json.loads(text)["looks"]
     pairs = sum(1 for look in looks if len(look["garments"]) == 2)
-    print(f"wrote {OUTPUT.relative_to(ROOT)}: {len(looks)} looks ({pairs} outfits, {len(looks) - pairs} dresses)")
+    shelves = ", ".join(f"{len(items)} {name}" for name, items in json.loads(text)["wardrobe"].items())
+    print(f"wrote {OUTPUT.relative_to(ROOT)}: {len(looks)} looks ({pairs} outfits, {len(looks) - pairs} dresses); wardrobe: {shelves}")
     return 0
 
 

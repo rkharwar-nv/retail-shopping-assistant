@@ -642,3 +642,184 @@
     height: 18vh;
   }
 }
+
+/* Mirror on the left, wardrobe on the right; the assistant's looks under the mirror. */
+.kiosk__dressing {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.kiosk__dressing--wardrobe {
+  grid-template-columns: minmax(0, 1fr) minmax(22rem, 27vw);
+}
+
+.kiosk__dressing > .kiosk__main {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.kiosk__dressing > .kiosk-strip {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.kiosk-wardrobe {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 0 1.25rem 1.1rem 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.kiosk-wardrobe__label {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kiosk-accent);
+}
+
+.kiosk-wardrobe__outfit {
+  padding: 0.7rem 0.9rem;
+  border-radius: 1rem;
+  background: var(--kiosk-panel);
+}
+
+.kiosk-wardrobe__worn {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: 0.8rem;
+}
+
+.kiosk-wardrobe__worn li {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.kiosk-wardrobe__worn img {
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: none;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+.kiosk-wardrobe__total {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 1.05rem;
+  color: var(--kiosk-accent);
+}
+
+.kiosk-wardrobe__empty {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--kiosk-muted);
+}
+
+.kiosk-wardrobe__pieces {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.kiosk-wardrobe__piece {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: var(--kiosk-panel);
+  color: var(--kiosk-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+}
+
+.kiosk-wardrobe__piece:active {
+  transform: scale(0.97);
+}
+
+.kiosk-wardrobe__piece img {
+  width: 100%;
+  height: 7vh;
+  min-height: 4rem;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.kiosk-wardrobe__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.9rem;
+  color: var(--kiosk-muted);
+}
+
+.kiosk-wardrobe__piece.is-worn {
+  border-color: var(--kiosk-accent);
+}
+
+.kiosk-wardrobe__piece.is-worn .kiosk-wardrobe__name {
+  color: var(--kiosk-ink);
+  font-weight: 600;
+}
+
+.kiosk-wardrobe__styling {
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed rgba(201, 169, 110, 0.45);
+  border-radius: 0.8rem;
+}
+
+.kiosk-wardrobe__accessories {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.kiosk-wardrobe__accessories li {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--kiosk-muted);
+}
+
+.kiosk-wardrobe__accessories img {
+  width: 100%;
+  height: 4.5rem;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+.kiosk-wardrobe__accessories span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

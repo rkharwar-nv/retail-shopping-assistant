@@ -737,5 +737,157 @@
         }
       ]
     }
-  ]
+  ],
+  "wardrobe": {
+    "tops": [
+      {
+        "product_id": "generated:86068da50dc756a4",
+        "display_name": "Aveline Lace Sweater Blouse",
+        "category": "sweaters",
+        "role": "top",
+        "image_url": "/images/Aveline_Lace_Sweater_Blouse.jpg",
+        "price": 49.99
+      },
+      {
+        "product_id": "generated:85ce338ad34bfa84",
+        "display_name": "Woven Lace Blouse Sweater",
+        "category": "blouses",
+        "role": "top",
+        "image_url": "/images/Woven_Lace_Blouse_Sweater.jpg",
+        "price": 79.99
+      },
+      {
+        "product_id": "generated:245f29f6ba4a4152",
+        "display_name": "Dulce Merlot Sweater Blouse",
+        "category": "sweaters",
+        "role": "top",
+        "image_url": "/images/Dulce_Merlot_Sweater_Blouse.jpg",
+        "price": 129.99
+      },
+      {
+        "product_id": "generated:69a3c9cbfd6f3f8d",
+        "display_name": "Delicate Lace Blouse Sweater",
+        "category": "sweaters",
+        "role": "top",
+        "image_url": "/images/Delicate_Lace_Blouse_Sweater.jpg",
+        "price": 59.99
+      },
+      {
+        "product_id": "generated:fa0c047d399c554b",
+        "display_name": "Navy Lace-Up Sweater Blouse",
+        "category": "blouses",
+        "role": "top",
+        "image_url": "/images/Navy_Lace-Up_Sweater_Blouse.jpg",
+        "price": 59.99
+      },
+      {
+        "product_id": "generated:0f5743cf7598e63c",
+        "display_name": "Classic Silk Camisole in Black",
+        "category": "camisoles",
+        "role": "top",
+        "image_url": "/images/Classic_Silk_Camisole_in_Black.jpg",
+        "price": 39.9
+      }
+    ],
+    "skirts": [
+      {
+        "product_id": "generated:b6b5c095c9466932",
+        "display_name": "Alegria Twirl Skirt",
+        "category": "skirts",
+        "role": "bottom",
+        "image_url": "/images/Alegria_Twirl_Skirt.jpg",
+        "price": 139.99
+      },
+      {
+        "product_id": "generated:b5c21fb340dd7e1c",
+        "display_name": "Crisp Cotton Midi Skirt",
+        "category": "skirts",
+        "role": "bottom",
+        "image_url": "/images/Crisp_Cotton_Midi_Skirt.jpg",
+        "price": 109.99
+      },
+      {
+        "product_id": "generated:8402d98db4641936",
+        "display_name": "Ruffled Silk Skirt",
+        "category": "skirts",
+        "role": "bottom",
+        "image_url": "/images/Ruffled_Silk_Skirt.jpg",
+        "price": 169.99
+      },
+      {
+        "product_id": "generated:d97400b4e1c1a7e3",
+        "display_name": "Satin Effect Midi Skirt in Blush Pink",
+        "category": "skirts",
+        "role": "bottom",
+        "image_url": "/images/Satin_Effect_Midi_Skirt_in_Blush_Pink-small.jpg",
+        "price": 45.9
+      },
+      {
+        "product_id": "generated:05557f6606e1a791",
+        "display_name": "Lavender Lace Midi Skirt",
+        "category": "skirts",
+        "role": "bottom",
+        "image_url": "/images/Lavender_Lace_Midi_Skirt.jpg",
+        "price": 169.99
+      },
+      {
+        "product_id": "generated:7a7fcc06964cd23b",
+        "display_name": "Qara Velvet Skirt",
+        "category": "skirts",
+        "role": "bottom",
+        "image_url": "/images/Qara_Velvet_Skirt.jpg",
+        "price": 99.99
+      }
+    ],
+    "dresses": [
+      {
+        "product_id": "generated:e86edeafa11c832c",
+        "display_name": "Gardenia Silk Maxi Dress",
+        "category": "dresses",
+        "role": "dress",
+        "image_url": "/images/Gardenia_Silk_Maxi_Dress.jpg",
+        "price": 179.99
+      },
+      {
+        "product_id": "generated:e537383438e051c3",
+        "display_name": "Coral Silk Maxi Dress",
+        "category": "dresses",
+        "role": "dress",
+        "image_url": "/images/Coral_Silk_Maxi_Dress.jpg",
+        "price": 99.99
+      },
+      {
+        "product_id": "generated:36374ed42c3757df",
+        "display_name": "Belleza Bloom Floral Maxi Dress",
+        "category": "dresses",
+        "role": "dress",
+        "image_url": "/images/Belleza_Bloom_Floral_Maxi_Dress.jpg",
+        "price": 89.99
+      },
+      {
+        "product_id": "generated:9029bd4d625191d0",
+        "display_name": "Avelina Satin Sheath Dress",
+        "category": "dresses",
+        "role": "dress",
+        "image_url": "/images/Avelina_Satin_Sheath_Dress.jpg",
+        "price": 199.99
+      },
+      {
+        "product_id": "generated:f91bfecb1f4e9511",
+        "display_name": "Belle Noir Satin Gown",
+        "category": "dresses",
+        "role": "dress",
+        "image_url": "/images/Belle_Noir_Satin_Gown.jpg",
+        "price": 129.99
+      },
+      {
+        "product_id": "generated:d0aeaded9b8c3bc9",
+        "display_name": "Elegant Embroidered Lace Dress",
+        "category": "dresses",
+        "role": "dress",
+        "image_url": "/images/Elegant_Embroidered_Lace_Dress.jpg",
+        "price": 119.99
+      }
+    ]
+  }
 }

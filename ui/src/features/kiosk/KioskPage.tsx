@@ -3,8 +3,9 @@
 
 /**
  * The in-store voice kiosk, at /voice: a mirror first. The shopper sees themselves wearing
- * one look after another, with the looks along the bottom, and talks while holding the talk
- * button. Everything is read from a step away, and looks are numbered so the shopper can
+ * one look after another, with a wardrobe of tops, skirts and dresses beside the mirror to
+ * put outfits together by touch, and talks while holding the talk button. The assistant's
+ * looks run along the bottom. Everything is read from a step away, and looks are numbered so the shopper can
  * say "number two". With the mirror closed, the assistant's products show as cards.
  */
 
@@ -16,7 +17,9 @@ import { KIOSK } from "./config";
 import KioskTalk, { invitation } from "./KioskTalk";
 import KioskTryOn from "./KioskTryOn";
 import KioskStrip from "./KioskStrip";
+import KioskWardrobe from "./KioskWardrobe";
 import {
+  currentLook,
   formatPrice,
   sizeRange,
   type KioskCard,
@@ -102,7 +105,13 @@ const Captions: React.FC<{ screen: KioskScreen; hint: string | null }> = ({ scre
 );
 
 /** What the shopper can say about the mirror right now. */
-const mirrorHint = (rack: KioskRack, kept: KioskPiece | null): string => {
+const mirrorHint = (rack: KioskRack, kept: KioskPiece | null, wardrobe: boolean): string => {
+  if (wardrobe && rack.source === "curated") return "Touch a top and a skirt on the right, or say “try a black dress”";
+  if (rack.source === "wardrobe") {
+    return (rack.looks[rack.index]?.worn.length ?? 0) > 1
+      ? "“Add this outfit in size 6”, “show me more tops like this”"
+      : "“Add this to my bag in size 6”, “show me more like this”";
+  }
   const twoPiece = (rack.looks[rack.index]?.worn.length ?? 0) > 1;
   if (kept) return `“Next”, “add this outfit”, “let go of the ${kept.role === "top" ? "top" : "skirt"}”`;
   if (twoPiece && !rack.cycling) return "“Keep this skirt”, “keep this top”, “add this outfit in size 6”";
@@ -113,11 +122,12 @@ const mirrorHint = (rack: KioskRack, kept: KioskPiece | null): string => {
 };
 
 const KioskPage: React.FC = () => {
-  const { screen, started, start, error, audioRef, advanceTryOn, talk } = useKioskAgent();
+  const { screen, started, start, error, audioRef, advanceTryOn, wearPiece, talk } = useKioskAgent();
   const cart = useCart(screen.cartId, screen.cartVersion);
   const welcoming = !screen.cards.length && !screen.heard;
   // The camera opens only after the operator's click allows it.
   const rack = started ? screen.rack : null;
+  const strip = rack?.source === "assistant" && rack.looks.length > 1;
 
   return (
     <div className={`kiosk kiosk--${screen.state}${rack ? " kiosk--mirror" : ""}`}>
@@ -128,7 +138,7 @@ const KioskPage: React.FC = () => {
       </header>
 
       {rack ? (
-        <>
+        <div className={`kiosk__dressing${screen.wardrobe ? " kiosk__dressing--wardrobe" : ""}`}>
           <main className="kiosk__main kiosk__main--mirror">
             <KioskTryOn rack={rack} onCycle={advanceTryOn}>
               {screen.kept && (
@@ -138,13 +148,14 @@ const KioskPage: React.FC = () => {
                 </div>
               )}
               <div className="kiosk-mirror__overlay">
-                <Captions screen={screen} hint={mirrorHint(rack, screen.kept)} />
+                <Captions screen={screen} hint={mirrorHint(rack, screen.kept, Boolean(screen.wardrobe))} />
                 <KioskTalk {...talk} />
               </div>
             </KioskTryOn>
           </main>
-          <KioskStrip rack={rack} />
-        </>
+          {(strip || !screen.wardrobe) && <KioskStrip rack={rack} />}
+          {screen.wardrobe && <KioskWardrobe wardrobe={screen.wardrobe} look={currentLook(screen)} onWear={wearPiece} />}
+        </div>
       ) : (
         <>
           <main className="kiosk__main">

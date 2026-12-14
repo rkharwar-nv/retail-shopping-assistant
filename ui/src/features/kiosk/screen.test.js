@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { applyMessage, cardsFrom, currentLook, initialScreen, lookName, roleOf, sizeRange } from "./screen";
+import { applyMessage, cardsFrom, currentLook, initialScreen, lookName, roleOf, sizeRange, withPiece } from "./screen";
 
 const product = (name, category, extra = {}) => ({
   product_id: name.toLowerCase().replace(/\W+/g, "-"),
@@ -216,6 +216,48 @@ describe("kiosk screen", () => {
       expect(applyMessage(kept, { kind: "try_on_control", action: "stop" }).kept).toBeNull();
       const dress = run({ kind: "curated", looks: [{ key: "d", garments: [VELVET] }] });
       expect(applyMessage(dress, { kind: "keep", role: "bottom" }).kept).toBeNull();
+    });
+  });
+
+  describe("the wardrobe", () => {
+    const CAMISOLE = product("Classic Silk Camisole in Black", "camisoles");
+    const VELVET_SKIRT = product("Qara Velvet Skirt", "skirts");
+    const WARDROBE = { ...CURATED, wardrobe: { tops: [BLOUSE, CAMISOLE], skirts: [SKIRT, VELVET_SKIRT], dresses: [VELVET] } };
+    const shelves = run(WARDROBE).wardrobe;
+    const wear = (screen, piece) => applyMessage(screen, { kind: "wear_piece", piece });
+    const worn = (screen) => currentLook(screen).worn.map((piece) => piece.name);
+
+    it("hangs the tops, skirts and dresses from the curated file", () => {
+      expect(shelves.tops.map((piece) => piece.role)).toEqual(["top", "top"]);
+      expect(shelves.bottoms.map((piece) => piece.name)).toEqual(["Crisp Cotton Midi Skirt", "Qara Velvet Skirt"]);
+      expect(shelves.dresses[0].role).toBe("dress");
+      expect(run(CURATED).wardrobe).toBeNull();
+    });
+
+    it("swaps a top and leaves the skirt on, stopping the cycle", () => {
+      const screen = wear(run(WARDROBE), shelves.tops[1]);
+      expect(worn(screen)).toEqual(["Classic Silk Camisole in Black", "Crisp Cotton Midi Skirt"]);
+      expect(screen.rack).toMatchObject({ source: "wardrobe", cycling: false, index: 0 });
+    });
+
+    it("puts a dress on in place of both, and a top on alone over it", () => {
+      const dress = wear(run(WARDROBE), shelves.dresses[0]);
+      expect(worn(dress)).toEqual(["Vivacious Velvet Dress"]);
+      expect(worn(wear(dress, shelves.bottoms[1]))).toEqual(["Qara Velvet Skirt"]);
+    });
+
+    it("takes one half of an outfit off when it is touched again, but never the last piece", () => {
+      const outfit = run(WARDROBE);
+      expect(worn(outfit)).toEqual(["Navy Lace-Up Sweater Blouse", "Crisp Cotton Midi Skirt"]);
+      expect(worn(wear(outfit, shelves.tops[0]))).toEqual(["Crisp Cotton Midi Skirt"]);
+      expect(withPiece([shelves.dresses[0]], shelves.dresses[0])).toBeNull();
+    });
+
+    it("ends a keep and stays for a new shopper", () => {
+      const kept = applyMessage(run(WARDROBE), { kind: "keep", role: "bottom" });
+      expect(wear(kept, shelves.tops[1]).kept).toBeNull();
+      const next = applyMessage(run(WARDROBE, { kind: "shopper", cart_id: "a" }), { kind: "shopper", cart_id: "b" });
+      expect(next.wardrobe).toEqual(shelves);
     });
   });
 

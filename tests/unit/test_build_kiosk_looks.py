@@ -65,3 +65,23 @@ def test_two_patterned_pieces_are_never_paired():
 def test_the_file_is_what_the_kiosk_reads():
     body = json.loads((ROOT / "shared/data/kiosk_looks.json").read_text())
     assert body["looks"] == LOOKS
+
+
+WARDROBE = looks_script.build_wardrobe(CATALOG, LOOKS)
+
+
+def test_the_wardrobe_has_a_few_of_each_kind_hung_light_to_dark():
+    roles = {"tops": "top", "skirts": "bottom", "dresses": "dress"}
+    for shelf, role in roles.items():
+        garments = WARDROBE[shelf]
+        assert len(garments) == looks_script.WARDROBE_SHELF
+        assert {g["role"] for g in garments} == {role}
+        colours = [looks_script.colour(BY_ID[g["product_id"]]) for g in garments]
+        shades = [looks_script.SHADES.index(c) if c in looks_script.SHADES else len(looks_script.SHADES) for c in colours]
+        assert shades == sorted(shades)
+
+
+def test_the_wardrobe_holds_the_pairs_tried_on_wearact():
+    names = {g["display_name"] for shelf in WARDROBE.values() for g in shelf}
+    for top, skirt in looks_script.TESTED_PAIRS:
+        assert top in names and skirt in names

@@ -11,6 +11,10 @@
  * shopper asks for something, curated looks cycle; whatever clothing the assistant finds
  * goes on next. "Keep this skirt" keeps one piece on while the other half changes: the tops
  * the assistant finds next are each worn with it.
+ *
+ * Beside the mirror hangs a wardrobe of a few tops, skirts and dresses. Touching one puts it
+ * on in place of what it replaces: a top swaps the top and leaves the skirt on, a dress
+ * replaces both, and touching a piece of a two-piece outfit again takes it off.
  */
 
 import { TRY_ON } from "../tryOn/config";
@@ -56,7 +60,13 @@ export interface KioskRack {
   index: number;
   /** Changing look every few seconds: on with several, off after "stay on this". */
   cycling: boolean;
-  source: "curated" | "assistant";
+  source: "curated" | "assistant" | "wardrobe";
+}
+
+export interface KioskWardrobe {
+  tops: KioskPiece[];
+  bottoms: KioskPiece[];
+  dresses: KioskPiece[];
 }
 
 export interface KioskScreen {
@@ -79,6 +89,8 @@ export interface KioskScreen {
   mirrorClosed: boolean;
   /** "Keep this skirt": the piece that stays on while the other half of the outfit changes. */
   kept: KioskPiece | null;
+  /** The tops, skirts and dresses beside the mirror, to put outfits together by touch. */
+  wardrobe: KioskWardrobe | null;
 }
 
 export const initialScreen: KioskScreen = {
@@ -93,6 +105,7 @@ export const initialScreen: KioskScreen = {
   curated: [],
   mirrorClosed: false,
   kept: null,
+  wardrobe: null,
 };
 
 type Message = Record<string, unknown>;
@@ -247,6 +260,29 @@ export const keepingPiece = (looks: KioskLook[], kept: KioskPiece): KioskLook[] 
   return paired.length ? paired : null;
 };
 
+const wardrobeFrom = (wardrobe: unknown): KioskWardrobe | null => {
+  if (!isObject(wardrobe)) return null;
+  const shelf = (items: unknown) => piecesFrom(items, []).filter((piece) => piece.role !== "accessory");
+  const tops = shelf(wardrobe.tops);
+  const bottoms = shelf(wardrobe.skirts);
+  const dresses = shelf(wardrobe.dresses);
+  return tops.length || bottoms.length || dresses.length ? { tops, bottoms, dresses } : null;
+};
+
+/**
+ * What is worn after touching a piece in the wardrobe: it replaces what it covers and
+ * keeps the rest, or comes off if it is one half of what is worn. Null leaves things as they are.
+ */
+export const withPiece = (worn: KioskPiece[], piece: KioskPiece): KioskPiece[] | null => {
+  if (worn.some((item) => item.key === piece.key)) {
+    return worn.length > 1 ? worn.filter((item) => item.key !== piece.key) : null;
+  }
+  if (piece.role === "dress" || piece.role === "accessory") return [piece];
+  const top = piece.role === "top" ? piece : worn.find((item) => item.role === "top");
+  const bottom = piece.role === "bottom" ? piece : worn.find((item) => item.role === "bottom");
+  return [top, bottom].filter((item): item is KioskPiece => !!item);
+};
+
 /** The assistant's looks, with the kept piece in them when they pair; the keep ends when not. */
 const assistantLooks = (screen: KioskScreen, looks: KioskLook[]): Pick<KioskScreen, "rack" | "kept" | "mirrorClosed"> => {
   const paired = screen.kept ? keepingPiece(looks, screen.kept) : null;
@@ -299,13 +335,27 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
         cartId,
         cartVersion: screen.cartVersion + 1,
         curated: screen.curated,
+        wardrobe: screen.wardrobe,
         rack: rackOf(screen.curated, "curated"),
       };
     }
     case "curated": {
       const curated = looksFrom(message.looks, []);
       const showNow = !screen.rack && !screen.mirrorClosed;
-      return { ...screen, curated, rack: showNow ? rackOf(curated, "curated") : screen.rack };
+      return {
+        ...screen,
+        curated,
+        wardrobe: wardrobeFrom(message.wardrobe),
+        rack: showNow ? rackOf(curated, "curated") : screen.rack,
+      };
+    }
+    case "wear_piece": {
+      // Touched in the wardrobe: {piece}, a KioskPiece from screen.wardrobe.
+      if (!isObject(message.piece)) return screen;
+      const worn = withPiece(currentLook(screen)?.worn ?? [], message.piece as unknown as KioskPiece);
+      if (!worn) return screen;
+      const look = { key: worn.map((piece) => piece.key).join("+"), number: 1, worn, accessories: [] };
+      return { ...screen, mirrorClosed: false, kept: null, rack: { looks: [look], index: 0, cycling: false, source: "wardrobe" } };
     }
     case "try_on": {
       // The assistant's choice: {looks: [{garments, accessories}]}, or {garments} one per look.

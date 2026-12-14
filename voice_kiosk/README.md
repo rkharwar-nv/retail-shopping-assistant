@@ -179,6 +179,13 @@ and rerun `start_all.sh`, which copies it to the page. `--check` reports a stale
 writing. With `KIOSK_LOOKS="off"` in [one_machine/wearact.env](../one_machine/wearact.env),
 the kiosk opens on the welcome screen and the mirror waits for the first request.
 
+Beside the mirror is a wardrobe: six tops, six skirts and six dresses from the same file, each
+shelf hung light to dark. Touching a top swaps the top and keeps the skirt on, touching a
+skirt does the reverse, and a dress replaces both. Touching one half of an outfit again takes
+it off. What is on is outlined on the rail and listed with its total at the top, and the
+assistant knows it too, so "add this outfit in size 6" works on whatever was put together. The
+strip along the bottom then shows only the looks the assistant finds.
+
 ### What can be tried on
 
 WearAct puts on clothing only, one top, one bottom or one dress at a time (a top and a skirt
