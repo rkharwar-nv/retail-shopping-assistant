@@ -383,7 +383,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  padding: 2rem 0 9rem;
+  padding: 2rem 0;
   color: var(--kiosk-muted);
   font-size: clamp(1.6rem, 2.6vw, 2.4rem);
   font-weight: 300;
@@ -493,22 +493,35 @@
   font-weight: 700;
 }
 
-.kiosk-mirror__overlay {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+/* What was heard and said, and the talk button, in a slim bar under the mirror. */
+.kiosk-mirror__bar {
   display: flex;
-  align-items: flex-end;
-  gap: 2rem;
-  padding: 3rem 1.5rem 1.25rem;
-  background: linear-gradient(to top, rgba(18, 17, 16, 0.85), rgba(18, 17, 16, 0));
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 0;
+  padding: 0.7rem 1.25rem 0.9rem 1.5rem;
 }
 
-.kiosk-mirror__overlay .kiosk-captions__heard,
-.kiosk-mirror__overlay .kiosk-captions__spoken {
-  font-size: clamp(1.3rem, 2vw, 1.9rem);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+.kiosk-mirror__bar .kiosk-captions__state {
+  font-size: 0.9rem;
+}
+
+.kiosk-mirror__bar .kiosk-captions__heard,
+.kiosk-mirror__bar .kiosk-captions__hint {
+  margin-top: 0.2rem;
+  font-size: 1.2rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kiosk-mirror__bar .kiosk-captions__spoken {
+  margin-top: 0.2rem;
+  font-size: 1.25rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* The strip: the current look opened up, the others as thumbnails, all numbered. */
@@ -655,7 +668,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
 }
 
 .kiosk__dressing--wardrobe {
@@ -667,14 +680,19 @@
   grid-row: 1;
 }
 
-.kiosk__dressing > .kiosk-strip {
+.kiosk__dressing > .kiosk-mirror__bar {
   grid-column: 1;
   grid-row: 2;
 }
 
+.kiosk__dressing > .kiosk-strip {
+  grid-column: 1;
+  grid-row: 3;
+}
+
 .kiosk-wardrobe {
   grid-column: 2;
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   min-height: 0;
   display: flex;
   flex-direction: column;

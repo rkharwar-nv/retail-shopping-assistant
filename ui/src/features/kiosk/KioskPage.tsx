@@ -149,12 +149,13 @@ const KioskPage: React.FC = () => {
                   <span>Keeping the {screen.kept.name}</span>
                 </div>
               )}
-              <div className="kiosk-mirror__overlay">
-                <Captions screen={screen} hint={mirrorHint(rack, screen.kept, Boolean(screen.wardrobe))} />
-                <KioskTalk {...talk} />
-              </div>
             </KioskTryOn>
           </main>
+          {/* Under the mirror, never over it: the shopper has to see themselves. */}
+          <div className="kiosk-mirror__bar">
+            <Captions screen={screen} hint={mirrorHint(rack, screen.kept, Boolean(screen.wardrobe))} />
+            <KioskTalk {...talk} />
+          </div>
           {(strip || !screen.wardrobe) && <KioskStrip rack={rack} />}
           {screen.wardrobe && <KioskWardrobe wardrobe={screen.wardrobe} look={currentLook(screen)} onWear={wearPiece} />}
         </div>
