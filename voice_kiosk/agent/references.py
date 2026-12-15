@@ -37,21 +37,33 @@ def name_worn_product(text: str, worn: str | None) -> str:
     return f"{text.rstrip()} (I mean the {worn}, which I'm trying on now.)"
 
 
-#: "This outfit", "the whole look": every piece worn at once.
-OUTFIT = re.compile(r"\b(?:outfits?|(?:this|the|that|whole) look|both|everything|the set|whole thing)\b", re.IGNORECASE)
+#: Pointing at something on screen: "this", "the", "these black". A new request says "an
+#: outfit for a beach wedding" or "show me shoes", which must reach the assistant as said.
+_SHOWN = r"(?:this|that|these|those|the|my|whole|current)\s+(?:\w+\s+)?"
+
+
+def _pointed_at(words: str) -> re.Pattern:
+    return re.compile(rf"\b{_SHOWN}(?:{words})\b", re.IGNORECASE)
+
+
+#: "This outfit", "the whole look", "add both": every piece worn at once.
+OUTFIT = re.compile(
+    rf"\b(?:{_SHOWN}(?:outfit|look|set|thing)\b|both\b(?=\s*(?:$|[.,?!]|pieces|of them|in size|to\b|too\b)))",
+    re.IGNORECASE,
+)
 #: Words for one piece of an outfit, by the role the screen gives it.
 PIECE_WORDS = {
-    "top": re.compile(r"\b(?:top|blouse|sweater|jumper|shirt|camisole|cami)\b", re.IGNORECASE),
-    "bottom": re.compile(r"\b(?:skirt|bottoms?)\b", re.IGNORECASE),
+    "top": _pointed_at(r"top|blouse|sweater|jumper|shirt|camisole|cami"),
+    "bottom": _pointed_at(r"skirt|bottoms?"),
 }
 #: Words for the accessories shown beside a look, by the catalog categories they cover.
 ACCESSORY_WORDS = [
-    (re.compile(r"\b(?:shoes?|heels?|flats?|boots?|sandals?|pumps?)\b", re.IGNORECASE),
+    (_pointed_at(r"shoes?|heels?|flats?|boots?|sandals?|pumps?"),
      ("heels", "flats", "boots", "sandals", "sneakers", "shoes")),
-    (re.compile(r"\b(?:bag|purse|handbag|clutch|tote|satchel)\b", re.IGNORECASE), ("bags", "clutches", "satchels")),
-    (re.compile(r"\bearrings?\b", re.IGNORECASE), ("earrings",)),
-    (re.compile(r"\bnecklace\b", re.IGNORECASE), ("necklaces",)),
-    (re.compile(r"\bjewe(?:l)?l?ry\b", re.IGNORECASE), ("earrings", "necklaces", "bracelets", "rings")),
+    (_pointed_at(r"bag|purse|handbag|clutch|tote|satchel"), ("bags", "clutches", "satchels")),
+    (_pointed_at(r"earrings?"), ("earrings",)),
+    (_pointed_at(r"necklace"), ("necklaces",)),
+    (_pointed_at(r"jewe(?:l)?l?ry"), ("earrings", "necklaces", "bracelets", "rings")),
 ]
 
 

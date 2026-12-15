@@ -364,6 +364,21 @@ def test_looking_for_something_is_not_this_look():
 
 
 @pytest.mark.parametrize(
+    "said",
+    [
+        "Hi, I have a beach wedding to go to. Can you help me figure out an outfit?",
+        "I need outfits for a trip to Italy",
+        "Find me a blouse in green",
+        "Let's look at shoes",
+        "Do you have a bag that goes with everything?",
+        "Show me both dresses and skirts",
+    ],
+)
+def test_a_new_request_reaches_the_assistant_as_said(said):
+    assert name_worn_look(said, OUTFIT_WORN, SHOWN_WITH) == said
+
+
+@pytest.mark.parametrize(
     "said, expected",
     [
         ("Keep this skirt", ("keep", "bottom")),
