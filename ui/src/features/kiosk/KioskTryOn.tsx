@@ -5,7 +5,8 @@
  * The mirror: the shopper, wearing the current look, filling the screen. Several looks
  * change by themselves every few seconds until the shopper says "stay on this"; "next",
  * "previous" and "stop trying on" are heard by the voice agent and arrive as screen state.
- * Until the first dressed frame arrives, the look's product photos stand in.
+ * The mirror only ever shows the shopper: while a look changes, the last frame stays and the
+ * label in the corner names what is coming, with small photos of it.
  */
 
 import React, { useEffect, useMemo } from "react";
@@ -59,6 +60,8 @@ const KioskTryOn: React.FC<KioskTryOnProps> = ({ rack, onCycle, children }) => {
   }, [rack.cycling, rack.index, live.status, changing, onCycle]);
 
   const status = live.notice || STATUS_TEXT[live.status] || "";
+  // Not on yet: the first frame is still coming, or the last look is still showing.
+  const coming = changing || !live.resultUrl;
 
   return (
     <section className="kiosk-mirror" aria-label="Virtual try-on">
@@ -67,34 +70,31 @@ const KioskTryOn: React.FC<KioskTryOnProps> = ({ rack, onCycle, children }) => {
           {/* The frame, blurred, fills whatever of the box its shape leaves, without cropping the outfit. */}
           <img className="kiosk-mirror__backdrop" src={live.resultUrl} alt="" aria-hidden="true" />
           <img
-            className={`kiosk-mirror__result${changing ? " kiosk-mirror__result--old" : ""}`}
+            className="kiosk-mirror__result"
             src={live.resultUrl}
             alt={changing ? "" : `You wearing the ${look ? look.worn.map((p) => p.name).join(" and the ") : "outfit"}`}
           />
-          {/* The last look stays until the next is on, so the label never names what isn't worn. */}
-          {changing && look && (
-            <div className="kiosk-mirror__changing">
-              <div className="kiosk-mirror__photos">
-                {look.worn.map((piece) => <img key={piece.key} src={piece.imageUrl} alt="" />)}
-              </div>
-              <p>{live.notice || "Changing outfit…"}</p>
-            </div>
-          )}
         </>
       ) : (
         <div className="kiosk-mirror__waiting">
-          <div className="kiosk-mirror__photos">
-            {look?.worn.map((piece) => <img key={piece.key} src={piece.imageUrl} alt="" />)}
-          </div>
           <p>{status || "Dressing you…"}</p>
         </div>
       )}
       {/* Never shown, always mounted: the camera frames sent to the try-on are read from it. */}
       <video ref={live.videoRef} className="kiosk-mirror__camera" muted playsInline aria-hidden="true" />
       {look && (
-        <div className="kiosk-mirror__wearing">
-          <span className="kiosk-mirror__number">{look.number}</span>
-          <span>{look.worn.map((piece) => piece.name).join(" + ")}</span>
+        <div className={`kiosk-mirror__wearing${coming ? " is-coming" : ""}`}>
+          {coming ? (
+            <span className="kiosk-mirror__thumbs">
+              {look.worn.map((piece) => <img key={piece.key} src={piece.imageUrl} alt="" />)}
+            </span>
+          ) : (
+            <span className="kiosk-mirror__number">{look.number}</span>
+          )}
+          <span>
+            {coming && <small className="kiosk-mirror__coming">{live.notice || "Changing to"}</small>}
+            {look.worn.map((piece) => piece.name).join(" + ")}
+          </span>
           {live.resultUrl && !changing && status && <small>{status}</small>}
         </div>
       )}

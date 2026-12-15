@@ -169,8 +169,7 @@ With WearAct running, the screen is a mirror from the moment the kiosk starts: t
 wearing a whole look, fills it, and the looks change every 10 s. The strip along the bottom
 shows every look, numbered. The current one is opened out into its pieces with prices, plus
 the shoes, bag and jewelry that go with it ("Style it with"). Those are shown, not worn.
-While one look changes to the next, the next look's photos stand over the last frame until the
-shopper is wearing it.
+The mirror only ever shows the shopper. While one look changes to the next, the last frame stays, and the label in the corner says "Changing to" the next look, with small photos of it.
 
 Until the shopper asks for something, the looks come from `shared/data/kiosk_looks.json`. That
 file holds eight tops paired with skirts and eight dresses, each styled from the catalog. After
