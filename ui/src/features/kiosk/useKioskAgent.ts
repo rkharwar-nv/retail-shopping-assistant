@@ -35,6 +35,7 @@ export const useKioskAgent = () => {
   const clientRef = useRef<PipecatClient | null>(null);
   const retryRef = useRef<number | null>(null);
   const stoppedRef = useRef(false);
+  const syncTalkRef = useRef<(() => void) | null>(null);
 
   const connect = useCallback(async function connect(): Promise<void> {
     const scheduleReconnect = () => {
@@ -69,8 +70,8 @@ export const useKioskAgent = () => {
     clientRef.current = client;
     try {
       await client.startBotAndConnect({ endpoint: `${KIOSK.agentUrl}/start`, requestData: {} });
-      // Asked for on the operator's click, then muted until the talk key is held.
-      if (KIOSK.pushToTalk) client.enableMic(false);
+      // Asked for on the operator's click, then on only while the talk key is held.
+      if (KIOSK.pushToTalk) syncTalkRef.current?.();
       setError(null);
     } catch (reason) {
       setError(`Cannot reach the voice agent: ${reason instanceof Error ? reason.message : String(reason)}`);
@@ -154,6 +155,7 @@ export const useKioskAgent = () => {
 
   const talkClient = useCallback(() => clientRef.current, []);
   const talk = usePushToTalk(talkClient, KIOSK.pushToTalk && started);
+  syncTalkRef.current = talk.sync;
 
   return { screen, started, start, error, audioRef, advanceTryOn, wearPiece, talk };
 };

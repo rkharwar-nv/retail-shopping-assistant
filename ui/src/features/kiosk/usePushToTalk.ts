@@ -100,5 +100,12 @@ export const usePushToTalk = (client: () => TalkClient | null, enabled: boolean)
     []
   );
 
-  return { held, press, release };
+  /**
+   * On (re)connecting: the microphone and the agent follow the key as it is now. A press
+   * made while connecting reached neither, and turning the microphone off then would cut
+   * off a shopper already talking.
+   */
+  const sync = useCallback(() => tell(heldRef.current), [tell]);
+
+  return { held, press, release, sync };
 };

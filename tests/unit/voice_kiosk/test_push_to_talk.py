@@ -50,6 +50,7 @@ def _kiosk(push_to_talk: bool = True):
     kiosk.create_task = lambda coroutine, name=None: asyncio.get_running_loop().create_task(coroutine)
     kiosk.cancel_task = cancel_task
     kiosk._tell, kiosk._say, kiosk._tell_state, kiosk._interrupt = tell, say, tell_state, interrupt
+    kiosk.broadcast_interruption = interrupt
     return kiosk, told, said, assistant, interrupted
 
 
@@ -104,6 +105,49 @@ def test_a_press_cuts_the_kiosk_off():
     kiosk, _, _, _, interrupted = _kiosk()
     kiosk._speaking = True
     asyncio.run(kiosk.push_to_talk(True))
+    assert interrupted == [True]
+
+
+def test_a_tap_while_thinking_keeps_the_question_and_says_so():
+    kiosk, told, said, assistant, interrupted = _kiosk()
+    looked_up = asyncio.Event()
+
+    async def slow_ask(shopper, query, on_progress=None):
+        assistant.asked.append(query)
+        await looked_up.wait()
+        return Reply(text="Here you are.")
+
+    assistant.ask = slow_ask
+
+    async def run():
+        await _heard_after_press(kiosk, "An outfit for a beach wedding")
+        await kiosk.push_to_talk(True)
+        await kiosk.push_to_talk(False)
+        looked_up.set()
+        await kiosk._answer_task
+
+    asyncio.run(run())
+    assert interrupted == []
+    assert {"kind": "state", "state": "thinking"} in told
+    assert said[-1] == "Here you are."
+
+
+def test_a_new_question_replaces_the_one_being_looked_up():
+    kiosk, _, _, assistant, interrupted = _kiosk()
+    never = asyncio.Event()
+
+    async def slow_ask(shopper, query, on_progress=None):
+        assistant.asked.append(query)
+        await never.wait()
+
+    assistant.ask = slow_ask
+
+    async def run():
+        await _heard_after_press(kiosk, "Show me skirts")
+        await _heard_after_press(kiosk, "Actually, dresses")
+
+    asyncio.run(run())
+    assert assistant.asked == ["Show me skirts", "Actually, dresses"]
     assert interrupted == [True]
 
 
