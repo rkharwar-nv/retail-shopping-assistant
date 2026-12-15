@@ -9,6 +9,7 @@ import tailwindcss from "@tailwindcss/vite";
 const ORCHESTRATOR = process.env.ORCHESTRATOR_URL || "http://localhost:8009";
 const KIOSK_AGENT = process.env.KIOSK_AGENT_URL || "http://127.0.0.1:7860";
 const TRY_ON_SERVER = process.env.TRY_ON_URL || "http://127.0.0.1:7997";
+const GPU_STATS = process.env.GPU_STATS_URL || "http://127.0.0.1:7996";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -38,6 +39,12 @@ export default defineConfig({
         target: KIOSK_AGENT,
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/kiosk-agent/, ""),
+      },
+      // The GPU's load for the kiosk's meter (one_machine/gpu_stats.py).
+      "/gpu-stats": {
+        target: GPU_STATS,
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/gpu-stats/, ""),
       },
       // WearAct's streaming server, as nginx routes it, for the kiosk's try-on.
       "/tryon": {

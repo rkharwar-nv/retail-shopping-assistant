@@ -14,6 +14,7 @@ import React, { useEffect, useState } from "react";
 import { fetchCart } from "../../api/cart";
 import type { CartSnapshot } from "../../types";
 import { KIOSK } from "./config";
+import KioskGpu from "./KioskGpu";
 import KioskTalk, { invitation } from "./KioskTalk";
 import KioskTryOn from "./KioskTryOn";
 import KioskStrip from "./KioskStrip";
@@ -134,6 +135,7 @@ const KioskPage: React.FC = () => {
       <audio ref={audioRef} autoPlay />
       <header className="kiosk__header">
         <span className="kiosk__brand">Shopping Assistant</span>
+        <KioskGpu />
         <Bag cart={cart} />
       </header>
 

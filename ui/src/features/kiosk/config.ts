@@ -41,5 +41,13 @@ export const KIOSK = {
    */
   looks: import.meta.env.VITE_KIOSK_LOOKS || "curated",
   looksUrl: "/kiosk_looks.json",
+  /**
+   * The GPU's load in the top bar, from one_machine/gpu_stats.py (start_all.sh runs it).
+   * KIOSK_GPU_STATS="off" in one_machine/wearact.env hides it; so does ?gpu=0 on the address.
+   */
+  gpuStats: (import.meta.env.VITE_KIOSK_GPU_STATS || "on") !== "off",
+  gpuStatsParam: "gpu",
+  gpuStatsUrl: "/gpu-stats/gpu",
+  gpuStatsSeconds: 1,
   examples: ["Try a cream sweater with a black skirt", "Keep this skirt, show me tops", "Add this outfit in size 6"],
 };

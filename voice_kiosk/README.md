@@ -186,6 +186,12 @@ it off. What is on is outlined on the rail and listed with its total at the top,
 assistant knows it too, so "add this outfit in size 6" works on whatever was put together. The
 strip along the bottom then shows only the looks the assistant finds.
 
+The top bar shows the GPU's load as the kiosk runs: utilization with its last minute as a
+line, memory and power, read every second from `one_machine/gpu_stats.py` (port 7996, started
+by `start_all.sh`). Utilization is averaged over a second, since nvidia-smi's own reading swings
+between 0 and 100 under a steady load. Hide it with `KIOSK_GPU_STATS="off"` in
+[one_machine/wearact.env](../one_machine/wearact.env), or `?gpu=0` on one screen's address.
+
 ### What can be tried on
 
 WearAct puts on clothing only, one top, one bottom or one dress at a time (a top and a skirt

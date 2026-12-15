@@ -124,6 +124,14 @@ else
   wait_for "voice agent" 60 port_open 7860
 fi
 
+step "GPU meter (port 7996)"
+if port_open 7996; then
+  echo "already running"
+else
+  nohup python3 one_machine/gpu_stats.py --port 7996 > .local-run/gpu-stats.log 2>&1 < /dev/null &
+  wait_for "GPU meter" 10 port_open 7996
+fi
+
 step "Kiosk page (port 3001)"
 if [[ ! -d ui/node_modules ]]; then
   docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT/ui":/app -w /app node:24 \
@@ -136,6 +144,7 @@ page_settings=(
   "VITE_KIOSK_TRY_ON_FRAME=$KIOSK_TRY_ON_FRAME"
   "VITE_KIOSK_PUSH_TO_TALK=$KIOSK_PUSH_TO_TALK"
   "VITE_KIOSK_LOOKS=$KIOSK_LOOKS"
+  "VITE_KIOSK_GPU_STATS=${KIOSK_GPU_STATS:-on}"
 )
 page_env=()
 for setting in "${page_settings[@]}"; do page_env+=(-e "$setting"); done

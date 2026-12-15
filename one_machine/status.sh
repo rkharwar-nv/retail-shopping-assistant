@@ -31,6 +31,7 @@ row "Catalog index :8010" "still indexing, or docker logs catalog-indexer" http_
 row "Shopping UI :3000" "one_machine/start_all.sh" http_ok http://localhost:3000/
 row "Voice agent :7860" "one_machine/start_all.sh; log in .local-run/kiosk-agent.log" agent_up
 row "TURN relay :3478" "one_machine/start_all.sh; docker logs kiosk-turn" container_up kiosk-turn
+row "GPU meter :7996" "one_machine/start_all.sh; log in .local-run/gpu-stats.log" http_ok http://localhost:7996/gpu
 row "Kiosk page :3001/voice" "one_machine/start_all.sh; docker logs kiosk-ui" http_ok http://localhost:3001/voice
 
 speech="$(grep -a -o 'Speech: .*' .local-run/kiosk-agent.log 2>/dev/null | tail -1)"

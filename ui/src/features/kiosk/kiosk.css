@@ -823,3 +823,43 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* The GPU's load, in the middle of the top bar. */
+.kiosk-gpu {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: var(--kiosk-panel);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiosk-gpu__name {
+  color: #76b900;
+  font-weight: 700;
+}
+
+.kiosk-gpu__line {
+  width: 7.5rem;
+  height: 1.75rem;
+}
+
+.kiosk-gpu__line polyline {
+  fill: none;
+  stroke: #76b900;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.kiosk-gpu__value {
+  min-width: 3ch;
+  font-weight: 700;
+  text-align: right;
+}
+
+.kiosk-gpu__detail {
+  color: var(--kiosk-muted);
+}
