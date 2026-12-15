@@ -9,6 +9,8 @@
 #   one_machine/make_env.sh inference-hub PROFILE    models, endpoints and keys from PROFILE
 #
 # PROFILE is an optional env file of your own settings, layered over .env.example.
+# With ~/.env.weather (export WEATHER_API_KEY=..., a Visual Crossing key), the assistant
+# also gets the forecast, so "a wedding in Cancun next week" is answered for its weather.
 # An existing .env is kept as .env.previous.
 
 set -euo pipefail
@@ -19,6 +21,7 @@ usage() { sed -n '8,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 mode="${1:-}"
 profile="${2:-}"
 BUILD_KEY_FILE="${BUILD_KEY_FILE:-$HOME/.env.build.key}"
+WEATHER_KEY_FILE="${WEATHER_KEY_FILE:-$HOME/.env.weather}"
 
 case "$mode" in
   build) ;;
@@ -68,8 +71,18 @@ export TEXT_EMBED_BASE_URL="https://integrate.api.nvidia.com/v1"
 export TEXT_EMBED_MODEL="nvidia/nemotron-3.5-embed-1b"
 EOF
   fi
+  if (. "$WEATHER_KEY_FILE" 2>/dev/null && [[ -n "${WEATHER_API_KEY:-}" ]]); then
+    cat <<EOF
+
+# ---- the forecast tool (Visual Crossing); the key is read from $WEATHER_KEY_FILE ----
+. "$WEATHER_KEY_FILE"
+export WEATHER_ENABLED="true"
+EOF
+  fi
 } > .env
-echo "Wrote .env ($mode${profile:+, profile $profile})."
+weather="no weather: $WEATHER_KEY_FILE has no WEATHER_API_KEY"
+grep -q '^export WEATHER_ENABLED="true"' .env && weather="weather on, key from $WEATHER_KEY_FILE"
+echo "Wrote .env ($mode${profile:+, profile $profile}; $weather)."
 
 DEPLOY_PY=.local-run/deploy-venv/bin/python
 if [[ ! -x "$DEPLOY_PY" ]]; then

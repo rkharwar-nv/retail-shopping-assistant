@@ -86,11 +86,15 @@ echo 'export NVIDIA_BUILD_API_KEY=nvapi-...' >> ~/.env.build.key     # from buil
 
 install -m 600 /dev/null ~/.env.elevenlabs
 echo 'export ELEVEN_LABS=...' >> ~/.env.elevenlabs                   # optional, ElevenLabs API key
+
+install -m 600 /dev/null ~/.env.weather
+echo 'export WEATHER_API_KEY=...' >> ~/.env.weather                  # optional, Visual Crossing key
 ```
 
 | File | Needed | Used for |
 | --- | --- | --- |
 | `~/.env.build.key` | yes | The language, vision and embedding models on build.nvidia.com. Create a key at [build.nvidia.com](https://build.nvidia.com); it starts with `nvapi-` |
+| `~/.env.weather` | no | The forecast, so the assistant dresses a shopper for the weather where they're going ("a wedding in Cancun next week"). A [Visual Crossing](https://www.visualcrossing.com/weather-api) key: `export WEATHER_API_KEY=...`. Rerun `make_env.sh` after adding it |
 | `~/.env.elevenlabs` (or `~/.env.eleven`) | no | The kiosk's hearing and speech. Without it, the kiosk needs the GPU speech server in [voice_kiosk/speech_server](../voice_kiosk/speech_server/README.md), which `start_all.sh` does not start |
 
 ### 4. Write `.env`
