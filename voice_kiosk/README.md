@@ -107,7 +107,7 @@ Start it (and again after any change to `voice_kiosk/agent`):
 S=$(cat .local-run/turn/secret)
 export PIPECAT_ICE_SERVERS="{\"urls\": \"turn:127.0.0.1:3478?transport=tcp\", \"username\": \"kiosk\", \"credential\": \"$S\"}"
 [ -f ~/.env.elevenlabs ] && export ELEVENLABS_API_KEY="$(. ~/.env.elevenlabs; echo "$ELEVEN_LABS")"
-pkill -f '^.local-run/voice-venv/bin/python -m voice_kiosk.agent.bot'; sleep 2
+one_machine/stop_agent.sh
 nohup .local-run/voice-venv/bin/python -m voice_kiosk.agent.bot -t webrtc --host 127.0.0.1 --port 7860 \
   > .local-run/kiosk-agent.log 2>&1 < /dev/null &
 unset PIPECAT_ICE_SERVERS ELEVENLABS_API_KEY
@@ -255,9 +255,9 @@ or `?tryon_frame=832x480` on the page's address, fixes it; see
 | Task | Command |
 | --- | --- |
 | Check everything | `curl -s localhost:8009/health; curl -s localhost:3001/voice -o /dev/null -w '%{http_code}\n'; docker ps --filter name=kiosk-turn --format '{{.Status}}'; grep -a 'Speech:' .local-run/kiosk-agent.log` |
-| Restart the agent | the block in step 4 |
+| Restart the agent | `one_machine/stop_agent.sh && one_machine/start_all.sh` |
 | Agent log | `grep -a -E 'Transcription|heard|Generating TTS|ignored|ERROR' .local-run/kiosk-agent.log` |
-| Stop the agent | `pkill -f '^.local-run/voice-venv/bin/python -m voice_kiosk.agent.bot'` |
+| Stop the agent | `one_machine/stop_agent.sh` (a plain `pkill` can leave it running with the old code) |
 | Stop the page | `pkill -f 'vite --host 127.0.0.1'` |
 | Stop the relay | `docker rm -f kiosk-turn` |
 | Tests | `.local-run/voice-venv/bin/python -m pytest -q -p no:cacheprovider -c /dev/null --rootdir . tests/unit/voice_kiosk` and `cd ui && npx vitest run src/features/kiosk` |
@@ -269,7 +269,7 @@ or `?tryon_frame=832x480` on the page's address, fixes it; see
 | Page loads, orb stays grey, "Reconnecting" | TURN not reachable from the browser: forward 3478 (step 6); check `docker ps` shows `kiosk-turn`. The agent log shows `ICE connection state is checking` then `Peer connection lost` |
 | "Cannot reach the voice agent" | The agent is not running on 7860, or the dev server is not on 3001 |
 | Connected, but nothing is heard | Hold the talk button or Space while speaking. The page must have focus for Space: click it once. With `KIOSK_PUSH_TO_TALK="off"`, start with "Hey Avi" |
-| The button lights up but nothing is heard | The page and the agent disagree on push to talk: the agent was started before `KIOSK_PUSH_TO_TALK` changed. Stop it (`pkill -f voice_kiosk.agent.bot`) and rerun `start_all.sh` |
+| The button lights up but nothing is heard | The page and the agent disagree on push to talk: the agent was started before `KIOSK_PUSH_TO_TALK` changed. Restart it: `one_machine/stop_agent.sh && one_machine/start_all.sh` |
 | "I couldn't reach the shop just now" | Orchestrator down or not rebuilt from this branch (`/speech/brief` 404) |
 | Replies read whole product lists | Orchestrator not rebuilt from this branch; the spoken brief is written there |
 | The kiosk opens on the welcome screen, not the mirror | `ui/public/kiosk_looks.json` is missing (rerun `start_all.sh`, which copies it), or `KIOSK_LOOKS="off"` |
