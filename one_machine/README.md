@@ -5,7 +5,7 @@ This runs everything on one GPU machine: the shopping assistant, live virtual tr
 language, vision and embedding models are hosted on build.nvidia.com, so the machine's GPU only
 runs WearAct.
 
-Tested 2026-12-13 on a Brev instance with one H100 80 GB (driver 580, Ubuntu, Docker preinstalled).
+Tested 2026-12-15 on a Brev instance with one H100 80 GB (driver 580, Ubuntu, Docker preinstalled).
 
 | Part | Port | Started by |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ Tested 2026-12-13 on a Brev instance with one H100 80 GB (driver 580, Ubuntu, Do
 | Voice kiosk page | 3001, path `/voice` | `start_all.sh` |
 | Voice agent | 7860 | `start_all.sh` |
 | TURN relay, which carries the kiosk's audio | 3478 | `start_all.sh` |
+| GPU meter, read by the kiosk's top bar | 7996 | `start_all.sh` |
 
 No keys are stored in this repository. The scripts read them from files in your home folder.
 
@@ -28,10 +29,18 @@ one_machine/start_all.sh
 It starts whatever isn't running, waits for each part, and ends with a status table. WearAct takes
 about 80 seconds to load. It is safe to run again at any time. Then [open it](#open-it).
 
+`start_all.sh` never restarts a part that is already running, so after changing code, restart
+that part as the table below says. In particular, stop the voice agent with `stop_agent.sh`, not
+`pkill`. With a browser session still open, the agent can ignore `pkill` and keep running the old
+code while `start_all.sh` reports it "already running". The kiosk page reloads by itself when
+`ui/` changes.
+
 | Task | Command |
 | --- | --- |
 | Start everything | `one_machine/start_all.sh` |
 | Start after changing code | `one_machine/start_all.sh --build` |
+| Restart the voice agent, after changing `voice_kiosk/agent` | `one_machine/stop_agent.sh && one_machine/start_all.sh` |
+| Rebuild the kiosk's looks and wardrobe, after a catalog change | `.local-run/dev-venv/bin/python scripts/build_kiosk_looks.py && one_machine/start_all.sh` |
 | Check everything | `one_machine/status.sh` |
 | Stop everything (data is kept) | `one_machine/stop_all.sh` |
 
@@ -132,14 +141,36 @@ Open the pages as `localhost`, because browsers only allow the camera and microp
 - **Shopping assistant with try-on:** open http://localhost:3000 and ask for dresses or skirts.
   Each clothing card has **Try on**, and the reply has **Try on all**. Press **Start camera** in
   the pop-out. See [virtual_try_on/README.md](../virtual_try_on/README.md#use-it).
-- **Voice kiosk:** open http://localhost:3001/voice, click **Start kiosk**, then hold Space (or
-  the talk button) while you say "do you have any black dresses?" Then try "tell me about number two", "add number two in size 4"
-  and "start over". The page needs port 3478 forwarded to connect. See
+- **Voice kiosk:** open http://localhost:3001/voice and click **Start kiosk**. The page needs
+  port 3478 forwarded to connect. See
   [voice_kiosk/README.md](../voice_kiosk/README.md#6-open-it-from-your-laptop).
-- **Try on at the kiosk:** after a search, hold to talk and say "I want to try on number two", or "try
-  these on, which looks best?". Then "next", "previous" and "stop trying on". `make_env.sh` turns
-  this on (`TRY_ON_ENABLED=true`) because WearAct runs on this machine. See
-  [Trying clothes on by voice](../voice_kiosk/README.md#trying-clothes-on-by-voice).
+  `make_env.sh` turns try-on on (`TRY_ON_ENABLED=true`) because WearAct runs on this machine.
+
+### The kiosk, step by step
+
+The screen is a mirror. On the left you are wearing an outfit. On the right is a wardrobe of six
+tops, six skirts and six dresses. The top bar shows the GPU's load.
+
+1. Click **Start kiosk**, allow the camera and microphone, and wait about 3 seconds. Outfits
+   start changing on you by themselves.
+2. **Put an outfit together by touch.** Touch a top: it replaces your top and keeps the skirt.
+   Touch a skirt: it replaces your skirt and keeps the top. Touch a dress: it replaces both. Touch
+   something you are wearing again to take it off. Each change takes about 3 seconds.
+3. **Ask by voice.** Hold Space (or the talk button), speak, then let go. No "Hey Avi" is needed
+   while you hold it. For example: "I need an outfit for a beach wedding", "try a cream sweater
+   with a black skirt" or "show me a black dress".
+4. **Wait for the answer.** A search takes 10 to 20 seconds, and the screen says "Thinking"
+   meanwhile. Pressing Space again without speaking does not cancel it. Saying a new request does.
+5. **Change what you're wearing by voice:** "next", "previous", "stay on this", "keep this skirt"
+   (the tops change around it), "keep this top", "let go of the skirt" and "stop trying on".
+6. **Shop:** "add this outfit in size 6", "what's in my bag?", "start over".
+
+Shoes, bags, jewelry and sunglasses can't be tried on. They appear in a box labelled "shown, not
+tried on", and their cards say "Shown only". See
+[What can be tried on](../voice_kiosk/README.md#what-can-be-tried-on).
+
+To hide the GPU meter, set `KIOSK_GPU_STATS="off"` in [wearact.env](wearact.env), or add `?gpu=0`
+to the address.
 
 ### Check the kiosk's screen shape before a demo
 
@@ -208,7 +239,9 @@ one_machine/stop_all.sh && one_machine/start_all.sh
 | No **Try on** buttons, and everything is ok | The items aren't clothing. Try-on is shown for dresses, skirts, tops and so on, but not shoes, bags or jewelry |
 | WearAct down after a few minutes | Check `~/wearact/demo.log`. See the [wearact README](https://github.com/rkharwar-nv/wearact#troubleshooting) |
 | Kiosk page loads, but the orb stays grey and says "Reconnecting" | Port 3478 isn't forwarded to your laptop |
-| Kiosk connects but never answers | Hold Space or the talk button while speaking. See [voice_kiosk/README.md](../voice_kiosk/README.md#troubleshooting) |
+| Kiosk connects but never answers | Hold Space or the talk button while speaking, and wait up to 20 seconds. Then see what it heard: `grep -aE 'Transcription\|ignored\|failed' .local-run/kiosk-agent.log \| tail`. `ignored` means no press reached the agent. See [voice_kiosk/README.md](../voice_kiosk/README.md#troubleshooting) |
+| A change to `voice_kiosk/agent` has no effect | The old agent is still running. `one_machine/stop_agent.sh && one_machine/start_all.sh` |
+| No GPU meter in the kiosk's top bar | `curl -s localhost:7996/gpu`. If it fails, rerun `start_all.sh`; the log is `.local-run/gpu-stats.log` |
 | Kiosk shows the welcome screen instead of the mirror of outfits | WearAct is down (`curl -s localhost:3001/tryon/health`), or `KIOSK_LOOKS="off"` in [wearact.env](wearact.env). Rerun `start_all.sh` |
 | Kiosk try-on is a narrow strip, or a short band, with blur around it | The video's shape doesn't match the screen. See [Check the kiosk's screen shape](#check-the-kiosks-screen-shape-before-a-demo) |
 | `Missing .env` | Run step 4 |
