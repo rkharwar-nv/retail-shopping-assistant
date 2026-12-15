@@ -71,6 +71,15 @@ def test_try_on_commands(said, action):
         ("Please stop cycling", "hold"),
         ("I love this dress", None),
         ("What sizes does it come in?", None),
+        # Heard on 2026-12-15: requests that only contain a command's word.
+        ("Hi, I have a wedding to go to, um, in Cancun next week", None),
+        ("I have a wedding to go to in Cancun next week. Can you help me put an outfit together?", None),
+        ("I'd like to see this in red", None),
+        ("Show me all the dresses", None),
+        ("Go back to the dresses", None),
+        ("What was the last one called?", None),
+        ("Can you show me another one?", "next"),
+        ("Try the next look", "next"),
     ],
 )
 def test_try_on_commands_said_in_a_sentence(said, action):

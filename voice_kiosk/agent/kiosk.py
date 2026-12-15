@@ -233,18 +233,24 @@ def command_of(text: str) -> str | None:
 
 
 # The same commands said in a sentence: "wait, can you stay on this one?", "okay, I'm done,
-# can you go to the next one?". Checked in this order, so "stop trying on" is not a hold.
+# can you go to the next one?". Checked in this order, so "stop trying on" is not a hold. Each
+# needs the command's own words, since a request can say "next week", "see this in red" or
+# "show me all the dresses", and a sentence longer than COMMAND_WORDS is a request.
 TRY_ON_PATTERNS = [
     ("stop", r"\b(?:stop|end|close|finish)(?: the)? (?:trying on|try on|mirror)\b|\btake (?:it|this) off\b"),
     (
         "hold",
-        r"\b(?:stay|see|say|stick|keep|hold)(?: on| with)? (?:this|that|it)(?: one)?\b"
+        r"\b(?:stay|see|say|stick|keep|hold)(?: on| with)? (?:this|that|it)(?: one)?(?: now| for a (?:bit|second|moment))?$"
         r"|\bstop (?:cycling|changing|switching|rotating)\b|\b(?:stay|stop) here\b",
     ),
-    ("cycle", r"\bkeep (?:going|cycling|changing)\b|\b(?:carry on|resume)\b|\bshow (?:me )?(?:them )?all\b"),
-    ("previous", r"\bprevious\b|\bgo back\b|\bthe one before\b|\blast one\b"),
-    ("next", r"\bnext\b|\banother one\b"),
+    ("cycle", r"\bkeep (?:going|cycling|changing)\b|^(?:\w+ )?(?:carry on|resume)$|\bshow (?:me )?(?:them )?all$"),
+    (
+        "previous",
+        r"\bprevious (?:one|look|outfit)\b|\bgo back(?: one)?$|\bthe one before\b|\b(?:to|try|show me) the (?:last|previous) one\b",
+    ),
+    ("next", r"\bnext (?:one|look|outfit)\b|\b(?:go|move|skip|on) to the next\b|\banother one$"),
 ]
+COMMAND_WORDS = 12
 
 
 def looks_of(try_on: dict) -> list[dict]:
@@ -268,6 +274,8 @@ def try_on_command_of(text: str) -> str | None:
     exact = next((name for name, phrases in TRY_ON_COMMANDS.items() if said in phrases), None)
     if exact is not None:
         return exact
+    if len(said.split()) > COMMAND_WORDS:
+        return None
     return next((name for name, pattern in TRY_ON_PATTERNS if re.search(pattern, said)), None)
 
 

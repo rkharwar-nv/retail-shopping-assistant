@@ -27,6 +27,8 @@ ELEVENLABS_VOICE = "FGY2WhTYpPnrIDTdsKH5"
 # ElevenLabs accepts 0.7 to 1.2; a little brisk keeps shoppers from waiting on the kiosk.
 ELEVENLABS_SPEED = 1.15
 WAKE_NAME = "Avi"
+# Words the shopper says that the recognizer otherwise mishears ("a dress" as "address").
+SHOP_TERMS = ["dress", "dresses", "outfit", "skirt", "blouse", "camisole"]
 
 
 class KioskSTTService(SegmentedSTTService):
@@ -111,13 +113,13 @@ class KioskTTSService(TTSService):
 
 
 def elevenlabs_stt(*, api_key: str, session: aiohttp.ClientSession, model: str = ELEVENLABS_STT_MODEL):
-    """ElevenLabs Scribe, listening for the wake name. Sound tags such as '(laughter)' are
+    """ElevenLabs Scribe, listening for the wake name and the shop's words. Sound tags such as '(laughter)' are
     left out, since they would come before 'Hey Avi' and hide it from the wake check."""
     return ElevenLabsSTTService(
         api_key=api_key,
         aiohttp_session=session,
         settings=ElevenLabsSTTSettings(
-            model=model, language=Language.EN, keyterms=[WAKE_NAME], tag_audio_events=False
+            model=model, language=Language.EN, keyterms=[WAKE_NAME, *SHOP_TERMS], tag_audio_events=False
         ),
     )
 
