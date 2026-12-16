@@ -3,6 +3,7 @@
 
 """The shopping assistant, as the kiosk sees it: ask a question, get the reply and its spoken brief."""
 
+import asyncio
 import json
 import secrets
 import time
@@ -13,6 +14,11 @@ from dataclasses import dataclass, field
 import httpx
 
 from .spoken import fallback_brief
+
+#: The assistant's answer while it is still working on the conversation's last request.
+BUSY_REPLY = "This conversation is still processing another request"
+BUSY_RETRY_SECONDS = 2.0
+BUSY_WAIT_SECONDS = 40.0
 
 
 @dataclass
@@ -76,7 +82,22 @@ class ShoppingAssistant:
         on_progress: Callable[[str], Awaitable[None]] | None = None,
     ) -> Reply:
         """The reply to a question. on_progress hears each step the assistant reports while it works,
-        such as "Searching the catalog"."""
+        such as "Searching the catalog". A question asked while the last one is still being
+        worked on (the shopper changed their mind) waits for it rather than being turned away."""
+        waited = 0.0
+        while True:
+            reply = await self._ask_once(shopper, query, on_progress)
+            if not reply.text.startswith(BUSY_REPLY) or waited >= BUSY_WAIT_SECONDS:
+                return reply
+            await asyncio.sleep(BUSY_RETRY_SECONDS)
+            waited += BUSY_RETRY_SECONDS
+
+    async def _ask_once(
+        self,
+        shopper: Shopper,
+        query: str,
+        on_progress: Callable[[str], Awaitable[None]] | None,
+    ) -> Reply:
         body = {
             "user_id": shopper.user_id,
             "session_id": shopper.session_id,

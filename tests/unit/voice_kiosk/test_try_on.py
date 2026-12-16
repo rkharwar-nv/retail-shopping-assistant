@@ -79,6 +79,8 @@ def test_try_on_commands(said, action):
         ("Go back to the dresses", None),
         ("What was the last one called?", None),
         ("Can you show me another one?", "next"),
+        ("Can you stay on that dress?", "hold"),
+        ("Keep this dress", "hold"),
         ("Try the next look", "next"),
     ],
 )

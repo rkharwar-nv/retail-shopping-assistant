@@ -183,3 +183,37 @@ def test_with_an_open_mic_the_wake_phrase_still_rules():
     asyncio.run(run())
     assert [m["accepted"] for m in told if m["kind"] == "heard"] == [False, True]
     assert assistant.asked == ["show me skirts"]
+
+
+def test_one_press_said_with_a_pause_is_one_request():
+    kiosk, _, said, assistant, _ = _kiosk()
+    kiosk._settings.press_settle_seconds = 0.01
+
+    async def run():
+        await kiosk.push_to_talk(True)
+        await kiosk._transcribed("I have a beach wedding in Cancun next week")
+        await kiosk.push_to_talk(False)
+        await kiosk._transcribed("Can you help me find a dress?")
+        await asyncio.sleep(0.1)
+        await kiosk._answer_task
+
+    asyncio.run(run())
+    assert assistant.asked == ["I have a beach wedding in Cancun next week Can you help me find a dress?"]
+    assert said[-1] == "Here you are."
+
+
+def test_a_question_while_the_last_is_still_worked_on_waits_for_it(monkeypatch):
+    from voice_kiosk.agent import shopping
+
+    monkeypatch.setattr(shopping, "BUSY_RETRY_SECONDS", 0.01)
+    assistant = shopping.ShoppingAssistant.__new__(shopping.ShoppingAssistant)
+    answers = iter([shopping.BUSY_REPLY + ". Please retry shortly.", shopping.BUSY_REPLY + ".", "Here are dresses."])
+    tries: list[str] = []
+
+    async def ask_once(shopper, query, on_progress):
+        tries.append(query)
+        return Reply(text=next(answers))
+
+    assistant._ask_once = ask_once
+    reply = asyncio.run(assistant.ask(None, "Show me dresses"))
+    assert reply.text == "Here are dresses." and len(tries) == 3

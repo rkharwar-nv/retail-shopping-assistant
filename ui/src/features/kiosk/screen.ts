@@ -284,9 +284,44 @@ export const withPiece = (worn: KioskPiece[], piece: KioskPiece): KioskPiece[] |
 };
 
 /** The assistant's looks, with the kept piece in them when they pair; the keep ends when not. */
+/**
+ * Tops and skirts found one by one, worn as outfits. A top alone leaves on whatever the
+ * shopper wore before, a dress included, so "a white top and a pink skirt" pairs the tops with
+ * the skirts found, and tops found alone go on with the skirt being worn (skirts with the top).
+ * Dresses, and looks the assistant already paired, are left as they are.
+ */
+export const pairHalves = (looks: KioskLook[], wearing: KioskLook | null): KioskLook[] => {
+  const single = (role: KioskPiece["role"]) =>
+    looks.filter((look) => look.worn.length === 1 && look.worn[0].role === role);
+  const tops = single("top");
+  const bottoms = single("bottom");
+  const rest = looks.filter((look) => !tops.includes(look) && !bottoms.includes(look));
+  const pair = (top: KioskLook, bottom: KioskLook, number: number): KioskLook => ({
+    key: `${top.worn[0].key}+${bottom.worn[0].key}`,
+    number,
+    worn: [top.worn[0], bottom.worn[0]],
+    accessories: top.accessories.length ? top.accessories : bottom.accessories,
+  });
+  let paired: KioskLook[];
+  if (tops.length && bottoms.length) {
+    const count = Math.max(tops.length, bottoms.length);
+    paired = Array.from({ length: count }, (_, i) => pair(tops[i % tops.length], bottoms[i % bottoms.length], i + 1));
+  } else {
+    const otherHalf = (role: KioskPiece["role"]) => wearing?.worn.find((piece) => piece.role === role);
+    const bottom = otherHalf("bottom");
+    const top = otherHalf("top");
+    const halfLook = (piece: KioskPiece): KioskLook => ({ key: piece.key, number: 0, worn: [piece], accessories: [] });
+    if (tops.length && bottom) paired = tops.map((look) => pair(look, halfLook(bottom), look.number));
+    else if (bottoms.length && top) paired = bottoms.map((look) => pair(halfLook(top), look, look.number));
+    else return looks;
+  }
+  return [...paired, ...rest];
+};
+
 const assistantLooks = (screen: KioskScreen, looks: KioskLook[]): Pick<KioskScreen, "rack" | "kept" | "mirrorClosed"> => {
-  const paired = screen.kept ? keepingPiece(looks, screen.kept) : null;
-  return { rack: rackOf(paired ?? looks, "assistant"), kept: paired ? screen.kept : null, mirrorClosed: false };
+  const kept = screen.kept ? keepingPiece(looks, screen.kept) : null;
+  const rack = kept ?? pairHalves(looks, currentLook(screen));
+  return { rack: rackOf(rack, "assistant"), kept: kept ? screen.kept : null, mirrorClosed: false };
 };
 
 const sameWorn = (a: KioskLook, b: KioskLook) =>
@@ -359,7 +394,7 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
     }
     case "try_on": {
       // The assistant's choice: {looks: [{garments, accessories}]}, or {garments} one per look.
-      const looks = Array.isArray(message.looks)
+      let looks = Array.isArray(message.looks)
         ? looksFrom(message.looks, screen.cards)
         : looksFrom(
             (Array.isArray(message.garments) ? message.garments : []).map((garment) => ({ garments: [garment] })),
@@ -367,6 +402,7 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
           );
       if (!looks.length) return screen;
       if (screen.kept) return { ...screen, ...assistantLooks(screen, looks) };
+      looks = pairHalves(looks, currentLook(screen));
       // One look already on the rack ("stay on the polka-dot one") is a jump to it and a
       // hold; replacing the rack would take the others away.
       const onRack = looks.length === 1 ? (screen.rack?.looks.findIndex((look) => sameWorn(look, looks[0])) ?? -1) : -1;

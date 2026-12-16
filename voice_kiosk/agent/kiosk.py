@@ -185,6 +185,10 @@ class KioskSettings:
     try_on_idle_reset_seconds: float = 300.0
     one_moment_after_seconds: float = 1.5
     nearly_there_after_seconds: float = 4.0
+    # With push to talk, everything said in one press is one request: the recognizer cuts it
+    # at every pause, and a second request would find the assistant still busy with the first.
+    # The last piece arrives this long after the release, or after the piece before it.
+    press_settle_seconds: float = 1.0
 
 
 class WaitingWords:
@@ -240,7 +244,7 @@ TRY_ON_PATTERNS = [
     ("stop", r"\b(?:stop|end|close|finish)(?: the)? (?:trying on|try on|mirror)\b|\btake (?:it|this) off\b"),
     (
         "hold",
-        r"\b(?:stay|see|say|stick|keep|hold)(?: on| with)? (?:this|that|it)(?: one)?(?: now| for a (?:bit|second|moment))?$"
+        r"\b(?:stay|see|say|stick|keep|hold)(?: on| with)? (?:this|that|it)(?: one| dress| look| outfit)?(?: now| for a (?:bit|second|moment))?$"
         r"|\bstop (?:cycling|changing|switching|rotating)\b|\b(?:stay|stop) here\b",
     ),
     ("cycle", r"\bkeep (?:going|cycling|changing)\b|^(?:\w+ )?(?:carry on|resume)$|\bshow (?:me )?(?:them )?all$"),
@@ -308,6 +312,9 @@ class KioskConversation(FrameProcessor):
         self._last_activity = time.monotonic()
         self._answer_task: asyncio.Task | None = None
         self._idle_task: asyncio.Task | None = None
+        # Push to talk: the pieces of what was said in the current press, sent once it settles.
+        self._pieces: list[str] = []
+        self._settle_task: asyncio.Task | None = None
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
@@ -335,7 +342,7 @@ class KioskConversation(FrameProcessor):
             # when the transcript arrives a second or two later.
             self._started_in_window = self._listening
         elif isinstance(frame, TranscriptionFrame):
-            await self._heard(frame.text)
+            await self._transcribed(frame.text)
             return
 
         await self.push_frame(frame, direction)
@@ -347,6 +354,29 @@ class KioskConversation(FrameProcessor):
     @property
     def _listening(self) -> bool:
         return time.monotonic() < self._listening_until
+
+    async def _transcribed(self, text: str):
+        """A piece of speech from the recognizer. With push to talk, pieces are joined until the
+        key is up and no more arrive; with an open microphone each is heard as it comes."""
+        if not self._settings.push_to_talk:
+            await self._heard(text)
+            return
+        self._pieces.append(text.strip())
+        self._restart_settle()
+
+    def _restart_settle(self):
+        if self._settle_task is not None:
+            self._settle_task.cancel()
+        self._settle_task = self.create_task(self._settle())
+
+    async def _settle(self):
+        while self._held:
+            await asyncio.sleep(0.05)
+        await asyncio.sleep(self._settings.press_settle_seconds)
+        text, self._pieces = " ".join(piece for piece in self._pieces if piece), []
+        self._settle_task = None
+        if text:
+            await self._heard(text)
 
     async def _heard(self, text: str):
         after_wake = strip_wake(text)
@@ -527,6 +557,9 @@ class KioskConversation(FrameProcessor):
         elif not held and self._held:
             await self._tell_state("thinking" if self._thinking else "idle")
         self._held = held
+        # Held again before the last pieces were sent: they wait for this press too.
+        if self._pieces and not held:
+            self._restart_settle()
 
     def screen_wearing(
         self,
@@ -568,10 +601,10 @@ class KioskConversation(FrameProcessor):
                 self._last_activity = time.monotonic()
 
     async def _stop_tasks(self):
-        for task in (self._answer_task, self._idle_task):
+        for task in (self._answer_task, self._idle_task, self._settle_task):
             if task is not None:
                 await self.cancel_task(task)
-        self._answer_task = self._idle_task = None
+        self._answer_task = self._idle_task = self._settle_task = None
 
     async def screen_ready(self):
         """Repeat what the screen needs, since messages sent before it was ready are lost."""

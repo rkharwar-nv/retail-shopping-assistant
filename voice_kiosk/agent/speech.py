@@ -28,7 +28,7 @@ ELEVENLABS_VOICE = "FGY2WhTYpPnrIDTdsKH5"
 ELEVENLABS_SPEED = 1.15
 WAKE_NAME = "Avi"
 # Words the shopper says that the recognizer otherwise mishears ("a dress" as "address").
-SHOP_TERMS = ["dress", "dresses", "outfit", "skirt", "blouse", "camisole"]
+SHOP_TERMS = ["dress", "dresses", "outfit", "skirt", "blouse", "camisole", "espadrilles", "sandals", "heels"]
 
 
 class KioskSTTService(SegmentedSTTService):

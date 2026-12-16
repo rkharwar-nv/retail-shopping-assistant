@@ -261,6 +261,37 @@ describe("kiosk screen", () => {
     });
   });
 
+  describe("tops and skirts found one by one", () => {
+    const CAMI = product("Floral Camisole in White", "camisoles");
+    const PINK = product("Satin Effect Midi Skirt in Blush Pink", "skirts");
+    const RUFFLE = product("Ruffled Silk Skirt", "skirts");
+    const worn = (screen) => screen.rack.looks.map((look) => look.worn.map((piece) => piece.name).join(" + "));
+    const wearingDress = () => applyMessage(run(CURATED), { kind: "try_on_control", action: "next" });
+
+    it("pairs the tops with the skirts of the same reply, so a dress worn before comes off", () => {
+      const screen = applyMessage(wearingDress(), reply(BLOUSE, CAMI, PINK, RUFFLE));
+      expect(worn(screen)).toEqual([
+        "Navy Lace-Up Sweater Blouse + Satin Effect Midi Skirt in Blush Pink",
+        "Floral Camisole in White + Ruffled Silk Skirt",
+      ]);
+    });
+
+    it("wears skirts found alone with the top on, and tops with the skirt on", () => {
+      const inCami = applyMessage(run(CURATED), reply(CAMI));
+      expect(worn(inCami)).toEqual(["Floral Camisole in White + Crisp Cotton Midi Skirt"]);
+      const skirts = applyMessage(inCami, { kind: "try_on", looks: [{ garments: [PINK] }, { garments: [RUFFLE] }] });
+      expect(worn(skirts)).toEqual([
+        "Floral Camisole in White + Satin Effect Midi Skirt in Blush Pink",
+        "Floral Camisole in White + Ruffled Silk Skirt",
+      ]);
+    });
+
+    it("leaves dresses, and a top with nothing to pair, as they are", () => {
+      expect(worn(applyMessage(wearingDress(), reply(DRESS, VELVET)))).toEqual(["Black Satin Lace-Up Dress", "Vivacious Velvet Dress"]);
+      expect(worn(applyMessage(wearingDress(), reply(CAMI)))).toEqual(["Floral Camisole in White"]);
+    });
+  });
+
   it("marks which cards can be tried on and which are shown only", () => {
     expect(cardsFrom([DRESS, SKIRT, HEELS, BAG], {}).map((card) => card.wearable)).toEqual([true, true, false, false]);
   });
