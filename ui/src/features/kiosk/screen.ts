@@ -263,6 +263,18 @@ export const keepingPiece = (looks: KioskLook[], kept: KioskPiece): KioskLook[] 
   return paired.length ? paired : null;
 };
 
+/**
+ * The rack again with the piece kept and every other half on it worn with it, starting from
+ * the look being worn: "keep this skirt" cycles the tops on screen over the skirt at once,
+ * without waiting for a new search. Null when the rack has nothing to pair it with.
+ */
+export const keptOnRack = (rack: KioskRack | null, kept: KioskPiece): KioskRack | null => {
+  if (!rack || kept.role === "dress" || kept.role === "accessory") return null;
+  const looks = [...rack.looks.slice(rack.index), ...rack.looks.slice(0, rack.index)];
+  const paired = keepingPiece(looks, kept);
+  return paired && paired.length > 1 ? { looks: paired, index: 0, cycling: true, source: "assistant" } : null;
+};
+
 const wardrobeFrom = (wardrobe: unknown): KioskWardrobe | null => {
   if (!isObject(wardrobe)) return null;
   const shelf = (items: unknown) => piecesFrom(items, []).filter((piece) => piece.role !== "accessory");
@@ -414,6 +426,11 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
           );
       if (!looks.length) return screen;
       if (screen.kept) return { ...screen, found: [], ...assistantLooks(screen, looks) };
+      // "Try the ruffled skirt, then all the tops": a skirt (or top) alone, with the other
+      // halves on screen, is kept on while they cycle over it.
+      const alone = looks.length === 1 && looks[0].worn.length === 1 ? looks[0].worn[0] : null;
+      const kept = alone ? keptOnRack(screen.rack, alone) : null;
+      if (alone && kept) return { ...screen, mirrorClosed: false, found: [], kept: alone, rack: kept };
       looks = pairHalves(looks, currentLook(screen));
       // One look already on the rack ("stay on the polka-dot one") is a jump to it and a
       // hold; replacing the rack would take the others away.
@@ -426,7 +443,8 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
     case "keep": {
       // {role: "top" | "bottom"} keeps that piece of the look on; {role: null} lets it go.
       const piece = currentLook(screen)?.worn.find((item) => item.role === message.role) ?? null;
-      return { ...screen, kept: piece };
+      const rack = piece ? keptOnRack(screen.rack, piece) : null;
+      return { ...screen, kept: piece, rack: rack ?? screen.rack };
     }
     case "try_on_control": {
       const action = String(message.action);

@@ -220,6 +220,37 @@ describe("kiosk screen", () => {
       expect(screen.rack.looks.map((look) => look.worn[0].name)).toEqual(["Black Satin Lace-Up Dress", "Vivacious Velvet Dress"]);
     });
 
+    describe("with tops on screen", () => {
+      const CAMI = product("Floral Camisole in White", "camisoles");
+      const YONDER = product("Yonder Lace Trim Blouse", "blouses");
+      const RUFFLE = product("Ruffled Silk Skirt", "skirts");
+      const PINK = product("Satin Effect Midi Skirt in Blush Pink", "skirts");
+      const worn = (screen) => screen.rack.looks.map((look) => look.worn.map((piece) => piece.name).join(" + "));
+      const babyShower = () => run(CURATED, reply(CAMI, YONDER, BLOUSE, RUFFLE, PINK), { kind: "try_on_control", action: "hold" });
+
+      it("cycles every top on screen over the skirt kept, at once", () => {
+        const screen = applyMessage(babyShower(), { kind: "keep", role: "bottom" });
+        expect(screen.kept.name).toBe("Ruffled Silk Skirt");
+        expect(screen.rack.cycling).toBe(true);
+        expect(worn(screen)).toEqual([
+          "Floral Camisole in White + Ruffled Silk Skirt",
+          "Yonder Lace Trim Blouse + Ruffled Silk Skirt",
+          "Navy Lace-Up Sweater Blouse + Ruffled Silk Skirt",
+        ]);
+      });
+
+      it("keeps a skirt the assistant tries on alone, with the tops on screen cycling over it", () => {
+        const onPink = applyMessage(babyShower(), { kind: "try_on_control", action: "next" });
+        const screen = applyMessage(onPink, { kind: "try_on", looks: [{ garments: [RUFFLE] }] });
+        expect(screen.kept.name).toBe("Ruffled Silk Skirt");
+        expect(worn(screen)).toEqual([
+          "Yonder Lace Trim Blouse + Ruffled Silk Skirt",
+          "Navy Lace-Up Sweater Blouse + Ruffled Silk Skirt",
+          "Floral Camisole in White + Ruffled Silk Skirt",
+        ]);
+      });
+    });
+
     it("lets go on request, on stop, and keeps nothing from a dress", () => {
       const kept = applyMessage(outfitOn(), { kind: "keep", role: "bottom" });
       expect(applyMessage(kept, { kind: "keep", role: null }).kept).toBeNull();
