@@ -11,10 +11,13 @@ import React, { useEffect, useRef } from "react";
 
 import { formatPrice, type KioskLook, type KioskPiece, type KioskRack } from "./screen";
 
-const Piece: React.FC<{ piece: KioskPiece }> = ({ piece }) => (
+const Piece: React.FC<{ piece: KioskPiece; numbered?: boolean }> = ({ piece, numbered = false }) => (
   <li className={`kiosk-strip__piece kiosk-strip__piece--${piece.role}`}>
     <img src={piece.imageUrl} alt="" />
-    <span className="kiosk-strip__piece-name">{piece.name}</span>
+    <span className="kiosk-strip__piece-name">
+      {numbered && piece.number !== null && `${piece.number} · `}
+      {piece.name}
+    </span>
     {piece.price !== null && <span className="kiosk-strip__price">{formatPrice(piece.price)}</span>}
   </li>
 );
@@ -68,5 +71,25 @@ const KioskStrip: React.FC<{ rack: KioskRack }> = ({ rack }) => {
     </nav>
   );
 };
+
+/** The last search when it found shoes or bags, not clothing: numbered, so "tell me about number 2" works. */
+export const KioskFoundStrip: React.FC<{ pieces: KioskPiece[] }> = ({ pieces }) => (
+  <nav className="kiosk-strip" aria-label="Found">
+    <ol className="kiosk-strip__looks">
+      <li className="kiosk-strip__look is-current">
+        <ul className="kiosk-strip__pieces">
+          <li className="kiosk-strip__styling">
+            <span className="kiosk-strip__styling-label">Found for you · shown, not tried on</span>
+            <ul className="kiosk-strip__styling-pieces">
+              {pieces.map((piece) => (
+                <Piece key={piece.key} piece={piece} numbered />
+              ))}
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ol>
+  </nav>
+);
 
 export default KioskStrip;

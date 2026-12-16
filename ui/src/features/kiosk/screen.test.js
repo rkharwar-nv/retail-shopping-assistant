@@ -84,6 +84,16 @@ describe("kiosk screen", () => {
     expect(screen.rack.source).toBe("curated");
     expect(screen.rack.index).toBe(1);
     expect(screen.rack.looks.every((look) => look.accessories[0]?.name === "Quilted Crossbody")).toBe(true);
+    expect(screen.found.map((piece) => [piece.number, piece.name])).toEqual([[1, "Quilted Crossbody"]]);
+  });
+
+  it("shows the shoes found along the bottom until clothing is asked for again", () => {
+    const dresses = run(CURATED, reply(DRESS, VELVET), { kind: "try_on_control", action: "hold" });
+    const shoes = applyMessage(dresses, reply(HEELS, BAG));
+    expect(shoes.found.map((piece) => piece.name)).toEqual(["Noir Strappy Heels", "Quilted Crossbody"]);
+    expect(currentLook(shoes).worn[0].name).toBe("Black Satin Lace-Up Dress");
+    expect(shoes.rack.cycling).toBe(false);
+    expect(applyMessage(shoes, reply(BLOUSE)).found).toEqual([]);
   });
 
   it("keeps the cards and the looks when a reply has no products, so 'number two' still means the same", () => {

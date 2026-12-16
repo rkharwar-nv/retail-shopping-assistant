@@ -171,6 +171,8 @@ shows every look, numbered. The current one is opened out into its pieces with p
 the shoes, bag and jewelry that go with it ("Style it with"). Those are shown, not worn.
 The mirror only ever shows the shopper. While one look changes to the next, the last frame stays, and the label in the corner says "Changing to" the next look, with small photos of it.
 
+Pressing the talk key stops the cycling on the look being worn, so "add this one" and "why does this work" mean that look; "keep going" starts it again. When a search finds shoes or bags rather than clothing, they take the strip along the bottom, numbered, while the mirror stays on the look.
+
 Until the shopper asks for something, the looks come from `shared/data/kiosk_looks.json`. That
 file holds eight tops paired with skirts and eight dresses, each styled from the catalog. After
 a catalog change, rebuild it with `.local-run/dev-venv/bin/python scripts/build_kiosk_looks.py`

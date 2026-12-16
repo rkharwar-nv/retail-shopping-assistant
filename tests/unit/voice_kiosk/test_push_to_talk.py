@@ -155,8 +155,22 @@ def test_try_on_commands_still_go_to_the_screen():
     kiosk, told, said, assistant, _ = _kiosk()
     kiosk._trying_on, kiosk._rack = True, ["a", "b"]
     asyncio.run(_heard_after_press(kiosk, "Next"))
-    assert [m["action"] for m in told if m["kind"] == "try_on_control"] == ["next"]
+    assert [m["action"] for m in told if m["kind"] == "try_on_control"] == ["hold", "next"]
     assert assistant.asked == [] and said == []
+
+
+def test_a_press_stops_the_mirror_on_the_look_being_looked_at():
+    kiosk, told, _, assistant, _ = _kiosk()
+    kiosk._trying_on, kiosk._rack = True, ["a", "b"]
+    asyncio.run(_heard_after_press(kiosk, "I like this one. Can you stay on this one? And tell me why it works"))
+    assert [m["action"] for m in told if m["kind"] == "try_on_control"] == ["hold"]
+    assert len(assistant.asked) == 1
+
+
+def test_a_press_with_the_mirror_closed_changes_nothing_on_it():
+    kiosk, told, _, _, _ = _kiosk()
+    asyncio.run(_heard_after_press(kiosk, "Show me dresses"))
+    assert not [m for m in told if m["kind"] == "try_on_control"]
 
 
 def test_after_its_turn_the_kiosk_waits_for_the_next_press():

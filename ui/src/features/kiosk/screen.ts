@@ -91,6 +91,8 @@ export interface KioskScreen {
   kept: KioskPiece | null;
   /** The tops, skirts and dresses beside the mirror, to put outfits together by touch. */
   wardrobe: KioskWardrobe | null;
+  /** The last search when it found no clothing (shoes, bags): shown along the bottom, not worn. */
+  found: KioskPiece[];
 }
 
 export const initialScreen: KioskScreen = {
@@ -106,6 +108,7 @@ export const initialScreen: KioskScreen = {
   mirrorClosed: false,
   kept: null,
   wardrobe: null,
+  found: [],
 };
 
 type Message = Record<string, unknown>;
@@ -342,7 +345,7 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
       return { ...screen, progress: String(message.label ?? "") };
     case "reply": {
       const cards = cardsFrom(message.products, message.images);
-      const next = {
+      const next: KioskScreen = {
         ...screen,
         spoken: String(message.spoken ?? ""),
         progress: null,
@@ -350,13 +353,16 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
         cartVersion: screen.cartVersion + 1,
       };
       if (!cards.length) return next;
-      // Clothing found goes on; shoes, bags and jewelry alone restyle the looks on screen.
+      // Clothing found goes on; shoes, bags and jewelry alone restyle the looks on screen
+      // and take the bottom of the screen, since they are what the shopper asked for last.
       const looks = looksFromProducts(message.products, cards);
-      if (looks.length) return { ...next, ...assistantLooks(screen, looks) };
+      if (looks.length) return { ...next, found: [], ...assistantLooks(screen, looks) };
       const accessories = piecesFrom(message.products, cards).filter((piece) => piece.role === "accessory");
-      if (!screen.rack || !accessories.length) return next;
+      if (!accessories.length) return next;
+      if (!screen.rack) return { ...next, found: accessories };
       return {
         ...next,
+        found: accessories,
         rack: { ...screen.rack, looks: screen.rack.looks.map((look) => ({ ...look, accessories })) },
       };
     }
@@ -390,7 +396,13 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
       const worn = withPiece(currentLook(screen)?.worn ?? [], message.piece as unknown as KioskPiece);
       if (!worn) return screen;
       const look = { key: worn.map((piece) => piece.key).join("+"), number: 1, worn, accessories: [] };
-      return { ...screen, mirrorClosed: false, kept: null, rack: { looks: [look], index: 0, cycling: false, source: "wardrobe" } };
+      return {
+        ...screen,
+        mirrorClosed: false,
+        kept: null,
+        found: [],
+        rack: { looks: [look], index: 0, cycling: false, source: "wardrobe" },
+      };
     }
     case "try_on": {
       // The assistant's choice: {looks: [{garments, accessories}]}, or {garments} one per look.
@@ -401,7 +413,7 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
             screen.cards
           );
       if (!looks.length) return screen;
-      if (screen.kept) return { ...screen, ...assistantLooks(screen, looks) };
+      if (screen.kept) return { ...screen, found: [], ...assistantLooks(screen, looks) };
       looks = pairHalves(looks, currentLook(screen));
       // One look already on the rack ("stay on the polka-dot one") is a jump to it and a
       // hold; replacing the rack would take the others away.
@@ -409,7 +421,7 @@ export const applyMessage = (screen: KioskScreen, message: Message): KioskScreen
       if (screen.rack && onRack >= 0) {
         return { ...screen, mirrorClosed: false, rack: { ...screen.rack, index: onRack, cycling: false } };
       }
-      return { ...screen, mirrorClosed: false, rack: rackOf(looks, "assistant") };
+      return { ...screen, mirrorClosed: false, found: [], rack: rackOf(looks, "assistant") };
     }
     case "keep": {
       // {role: "top" | "bottom"} keeps that piece of the look on; {role: null} lets it go.

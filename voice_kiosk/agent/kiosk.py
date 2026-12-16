@@ -545,7 +545,8 @@ class KioskConversation(FrameProcessor):
         await self._tell_state("listening")
 
     async def push_to_talk(self, held: bool):
-        """The screen's talk key or button, pressed or released. A press stops the kiosk's voice;
+        """The screen's talk key or button, pressed or released. A press stops the kiosk's voice
+        and the mirror's cycling;
         a question still being looked up is dropped only once a new one is heard, since a tap
         without words would otherwise lose it and leave the shopper with no answer at all."""
         if held and not self._held:
@@ -553,6 +554,9 @@ class KioskConversation(FrameProcessor):
             self._last_activity = time.monotonic()
             if self._speaking:
                 await self.broadcast_interruption()
+            # "This one" means the look on when the shopper pressed, so the mirror stops there.
+            if self._trying_on:
+                await self._tell({"kind": "try_on_control", "action": "hold"})
             await self._tell_state("listening")
         elif not held and self._held:
             await self._tell_state("thinking" if self._thinking else "idle")

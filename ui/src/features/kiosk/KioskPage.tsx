@@ -17,7 +17,7 @@ import { KIOSK } from "./config";
 import KioskGpu from "./KioskGpu";
 import KioskTalk, { invitation } from "./KioskTalk";
 import KioskTryOn from "./KioskTryOn";
-import KioskStrip from "./KioskStrip";
+import KioskStrip, { KioskFoundStrip } from "./KioskStrip";
 import KioskWardrobe from "./KioskWardrobe";
 import {
   currentLook,
@@ -156,7 +156,11 @@ const KioskPage: React.FC = () => {
             <Captions screen={screen} hint={mirrorHint(rack, screen.kept, Boolean(screen.wardrobe))} />
             <KioskTalk {...talk} />
           </div>
-          {(strip || !screen.wardrobe) && <KioskStrip rack={rack} />}
+          {screen.found.length > 0 ? (
+            <KioskFoundStrip pieces={screen.found} />
+          ) : (
+            (strip || !screen.wardrobe) && <KioskStrip rack={rack} />
+          )}
           {screen.wardrobe && <KioskWardrobe wardrobe={screen.wardrobe} look={currentLook(screen)} onWear={wearPiece} />}
         </div>
       ) : (
